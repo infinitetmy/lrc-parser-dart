@@ -15,6 +15,7 @@ part 'traversal.dart';
 part 'scanner.dart';
 part 'timeline.dart';
 part 'scope.dart';
+part 'record_parse.dart';
 
 enum LyricsFormat { normal, enhanced, walaoke, qrc, krc }
 
@@ -117,14 +118,42 @@ Diagnostic? _valueIssue(String name, ParserRuleContext node) {
 class LyricsParseResult {
   /// The grammar used to parse this input, including the enhanced default.
   final LyricsFormat format;
-  final Parser parser;
-  final ParserRuleContext tree;
-  final List<Diagnostic> diagnostics;
 
-  LyricsParseResult._(this.format, this.parser, this.tree, this.diagnostics);
+  /// Strategy actually used to extract entries. Record-local requests can
+  /// fall back to document parsing if recovery is needed or not supported.
+  final LyricsParseStrategy strategy;
+  final List<Diagnostic> diagnostics;
+  final Parser? _documentParser;
+  final ParserRuleContext? _documentTree;
+  final List<LyricsEntry>? _recordEntries;
+  final LyricsParseResult Function()? _loadDocument;
+  late final LyricsParseResult? _document = _loadDocument?.call();
+
+  /// The normal full-document ANTLR parser, created on demand when parsing
+  /// record-locally. Accessing this or [tree] incurs the full parse cost.
+  Parser get parser => _documentParser ?? _document!.parser;
+
+  /// The original document parse tree, even when entries were read locally.
+  ParserRuleContext get tree => _documentTree ?? _document!.tree;
+
+  LyricsParseResult._(
+      this.format, Parser parser, ParserRuleContext tree, this.diagnostics)
+      : strategy = LyricsParseStrategy.document,
+        _documentParser = parser,
+        _documentTree = tree,
+        _recordEntries = null,
+        _loadDocument = null;
+
+  LyricsParseResult._records(
+      this.format, this._recordEntries, this._loadDocument)
+      : strategy = LyricsParseStrategy.recordLocal,
+        diagnostics = const [],
+        _documentParser = null,
+        _documentTree = null;
 
   /// Metadata and timed lines in source order, including recovered entries.
-  late final List<LyricsEntry> entries = List.unmodifiable(_readEntries(this));
+  late final List<LyricsEntry> entries =
+      _recordEntries ?? List.unmodifiable(_readEntries(this));
 
   Iterable<LyricsMetadata> get metadata => entries.whereType<LyricsMetadata>();
   Iterable<LyricsLine> get lines => entries.whereType<LyricsLine>();
@@ -158,15 +187,30 @@ class _Errors extends BaseErrorListener {
 
 /// Plain and enhanced LRC can coexist unless [LyricsFormat.normal] is forced.
 /// Line numbers start at one and columns at zero, as in ANTLR.
+/// The opt-in record-local strategy accelerates normal/enhanced model reads;
+/// recovery and requests for the complete parse tree use the document parser.
 LyricsParseResult parseLyrics(String source,
     {LyricsFormat? format,
     LyricsParseScope scope = LyricsParseScope.all,
     LyricsMetadataStrategy metadataStrategy =
-        LyricsMetadataStrategy.completeScan}) {
+        LyricsMetadataStrategy.completeScan,
+    LyricsParseStrategy strategy = LyricsParseStrategy.document}) {
   final selected = format ?? LyricsFormat.enhanced;
   final projection = scope == LyricsParseScope.all
       ? null
       : _selectSource(source, selected, scope, metadataStrategy);
+  if (strategy == LyricsParseStrategy.recordLocal) {
+    final result = _parseRecords(
+        source,
+        selected,
+        scope,
+        projection,
+        () => parseLyrics(source,
+            format: selected,
+            scope: scope,
+            metadataStrategy: metadataStrategy));
+    if (result != null) return result;
+  }
   // Normalize lone CR for ANTLR; projected input already uses LF.
   final input = InputStream.fromString(
       projection?.text ?? source.replaceAll(RegExp(r'\r(?!\n)'), '\n'));

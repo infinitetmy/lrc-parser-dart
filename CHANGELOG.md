@@ -2,6 +2,8 @@
 
 ## 0.0.4
 
+* Added opt-in ANTLR-only record-local traversal with full-document fallback
+  for recovery and lazy full tree access.
 * Added lazy normal/enhanced `LyricsScanner`, a reusable `LyricsTimeline`
   and per-player `LyricsCursor` with line and word lookups.
 * Added optional `LyricsParseScope` and header-only metadata reads. The

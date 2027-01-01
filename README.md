@@ -229,3 +229,39 @@ and columns, not a renumbered extract. Use the full parse for input validation,
 especially when unrelated records have been accidentally merged. For decoded
 QRC, scoped reads accept either the usual single-track XML wrapper or plain
 text. Normal LRC preserves angle-bracket text; enhanced LRC exposes word times.
+
+## ANTLR-only record-local parsing
+
+```dart
+final result = parseLyrics(source,
+    format: LyricsFormat.enhanced,
+    strategy: LyricsParseStrategy.recordLocal);
+final timeline = LyricsTimeline.fromLines(result.lines);
+if (result.strategy == LyricsParseStrategy.document) {
+  // Full parser was used instead, for example when recovery was needed.
+}
+```
+
+For normal or enhanced LRC, this opt-in strategy uses the generated ANTLR
+parser independently on each physical record, requires complete token
+consumption, and extracts the same immutable models with original source
+coordinates. It avoids expensive prediction across a long document and does
+not retain a tree per record. The default document strategy is unchanged.
+
+Syntax errors, grammar recovery rules and invalid timestamp/offset values
+cause the existing full-document parser to handle the input instead.
+Walaoke, QRC and KRC keep their existing document parser. Metadata-only
+scope continues to use the existing selective metadata parser; lyrics-only
+scope uses record-local parsing of the selected records. The handwritten
+scanner remains a separate non-validating alternative.
+
+The result's `strategy` reports which path actually completed. Accessing
+`result.tree`, `result.parser` or iterating `result.contexts(...)` lazily
+builds the original ANTLR full-document tree once, so clients needing
+tree traversal retain the existing behavior but incur its cost.
+For playback use `result.lines` and the timeline/cursor directly.
+
+Benchmark this public path on your own LRC with
+`dart run benchmark/record_parse.dart /path/to/file.lrc normal 3` (or
+`enhanced`). The benchmark checks model and diagnostic equivalence and
+reports timings only; it does not emit lyric content.
