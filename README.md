@@ -377,6 +377,44 @@ Loss is rejected by default; opt into supported loss with
 `LyricsLossPolicy.allow`. Invalid timing and unrepresentable output still
 fail rather than silently changing data.
 
+## Repair malformed decoded lyrics (0.0.6)
+
+Use explicit, opt-in repair before opening the typed editor. Ordinary parsing
+and conversion are unchanged.
+
+```dart
+final repaired = repairLyrics(source, format: LyricsFormat.enhanced);
+for (final change in repaired.changes) {
+  print('${change.line}:${change.column} ${change.code}');
+}
+for (final issue in repaired.diagnostics) {
+  print(issue);
+}
+if (repaired.isValid) {
+  final editor = LyricsDocumentEditor.fromSource(repaired.source,
+      format: LyricsFormat.enhanced);
+}
+```
+
+Safe mode closes grammatically recognized complete LRC/decoded QRC/KRC
+timing delimiters (including enhanced word markers), closes a simple
+unclosed metadata tag at end of line, and separates recognized merged
+records. Set `mode: LyricsRepairMode.bestEffort` to additionally normalize
+LRC seconds overflow (e.g. 00:65.20 becomes 01:05.20). Both preserve all
+unmodified source text and existing line endings. Inserted line separators
+follow the current physical line, or the preceding line at EOF.
+
+Repair revalidates proposed edits with ANTLR and accepts them only if
+diagnostics strictly decrease without introducing other errors. The result
+contains the original diagnostics, applied edits, remaining diagnostics,
+format, and revised source. Each edit's zero-based UTF-16 offset and
+one-based line / zero-based column describe the source immediately before
+that edit (application order). Valid inputs are unchanged. Incomplete or
+ambiguous clocks, surplus brackets, subtitle structure/interval/markup
+errors and wrapped QRC are reported without speculative edits. No guessed
+timings, lyric text replacement, sorting or filesystem writes occur. Use
+the editor for explicit corrections and the timeline for sorted playback.
+
 ## Read and preserve raw source records
 
 Use the raw reader when you need original subtitle markup, style declarations,

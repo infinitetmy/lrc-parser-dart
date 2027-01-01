@@ -11,3 +11,5 @@ export 'src/conversion.dart';
 export 'src/lyrics_raw.dart';
 
 export 'src/lyrics_editor.dart';
+
+export 'src/lyrics_repair.dart';

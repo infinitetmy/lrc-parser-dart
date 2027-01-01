@@ -1,3 +1,9 @@
+## 0.0.6
+
+- Add opt-in `repairLyrics` with safe structural repairs, explicit best-effort clock rollover and ANTLR revalidation.
+- Expose replayable source edits and original/remaining diagnostics without changing existing parser defaults.
+- Keep ambiguous timing, native subtitle markup and unrepairable structures intact.
+
 # Changelog
 
 ## 0.0.5
