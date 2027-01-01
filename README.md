@@ -15,6 +15,7 @@ appear too early or too late.
 - Read the title, artist, lyric lines and individual word timings.
 - Find problems such as missing brackets and lines accidentally joined together.
 - Edit LRC metadata, shift timestamps, scale timings for a different playback speed and export LRC text.
+- Read exact raw physical records, subtitle styling and markup separately from parsed cues.
 
 ## Installation
 
@@ -254,6 +255,51 @@ Duration-aware subtitle line selection remains O(log L) per update, including
 overlaps and gaps. No full-file traversal or parse is needed per playback tick.
 
 Run `dart run benchmark/traversal.dart /path/to/input.lrc` to measure your file.
+
+## Read and preserve raw source records
+
+Use the raw reader when you need original subtitle markup, style declarations,
+unknown records, or formatting rather than a canonical typed export. It
+supports all eight decoded text formats and keeps the supplied Dart source
+string exactly, including the BOM, blank lines and original line endings.
+
+```dart
+final raw = readRawLyrics(source, format: LyricsFormat.webvtt);
+for (final record in raw.records) {
+  if (record.kinds.contains(RawLyricsRecordKind.style) ||
+      record.kinds.contains(RawLyricsRecordKind.cueText)) {
+    print(record.body); // unmodified CSS or cue payload
+  }
+}
+assert(raw.toSource() == source);
+```
+
+Each record exposes its 1-based physical `line`, zero-based UTF-16
+`startOffset`, `contentEndOffset` and `endOffset`, exact `body` and
+`lineEnding`, and format-aware `kinds`. `record.raw` includes its
+terminator. A subtitle cue may span multiple physical records; `record.cue`
+links a recognized identifier, timing or payload record to its parsed cue.
+`record.modelText` is the existing parser's text model, which may still
+contain markup or control syntax; `record.plainText` is nullable and only
+exposed for a safely mapped plain payload. Interpret HTML, CSS, ASS overrides
+or other markup with your own appropriate processor. This library does not
+execute, render, decode or sanitize markup.
+
+Read the diagnostics separately from the exact source strings. Unknown and
+malformed records are retained even if a normalized model is unavailable.
+Pass the explicit format when detection is ambiguous. For binary/encrypted
+QRC or KRC, supply the already-decoded text.
+
+Use `raw.replaceRecord(line, newBody)` for an intentional lossless
+source-record edit, where `newBody` contains no line separator. It returns
+a new document, preserves every other record and the original terminator,
+and exposes the resulting parser diagnostics. For a safely mapped single
+plain-text payload, `raw.replacePlainText(line, newText)` additionally
+checks that the parsed timing, structure and other entries have not changed;
+it rejects markup, inline timing, unsafe replacement or recovery with a
+`RawLyricsEditException`. To keep exact styles, unknown blocks and file
+formatting in a same-format edit, prefer this raw-source API rather than a
+canonical conversion.
 
 ## Parse only the records you need
 

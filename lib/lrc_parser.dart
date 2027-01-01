@@ -7,3 +7,5 @@ export 'src/model/lyrics_model.dart' show LrcType, LrcWord;
 export 'src/lyrics.dart';
 
 export 'src/conversion.dart';
+
+export 'src/lyrics_raw.dart';
