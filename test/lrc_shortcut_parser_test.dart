@@ -1,4 +1,3 @@
-
 import 'package:test/test.dart';
 import 'package:lrc_parser/lrc_parser.dart';
 
@@ -13,7 +12,7 @@ void main() {
 
     test('parseTagsOnly gets tags and ignores lyrics', () async {
       final tags = LrcParser.parseTagsOnly(mixedInput);
-      
+
       expect(tags['ti'], equals('Shortcut Title'));
       expect(tags['ar'], equals('Shortcut Artist'));
       // Ensure it stopped cleanly without error
@@ -27,7 +26,7 @@ void main() {
 
     test('parseLyricsOnly gets lines and ignores tags', () async {
       final lines = LrcParser.parseLyricsOnly(mixedInput);
-      
+
       expect(lines.length, equals(2));
       expect(lines[0].text, equals(' Line 1'));
       expect(lines[1].text, equals(' Line 2'));

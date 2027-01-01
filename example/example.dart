@@ -54,7 +54,7 @@ void main() async {
   // 1. Modify Metadata
   editor.artist = "Remix Artist"; // Change artist
   editor.addCustomTag("source", "LRC Editor Example"); // Add custom tag
-  
+
   // 2. Time Shifting
   // The song intro is longer now, shift everything by +2 seconds
   print('Action: Shifting time by +2 seconds...');
@@ -64,9 +64,7 @@ void main() async {
   // We can insert it anywhere; the editor sorts it automatically.
   print('Action: Adding a new lyrics line...');
   editor.addLyricsLine(
-    timestamp: Duration(seconds: 10), 
-    text: "This is a newly added line"
-  );
+      timestamp: Duration(seconds: 10), text: "This is a newly added line");
 
   // 4. Speed Scaling
   // Let's pretend this is a Nightcore version (1.2x speed)
@@ -78,7 +76,7 @@ void main() async {
 
   // Format as a linear string
   final result = editor.format();
-  
+
   print('--- Final LRC Output ---');
   print(result);
 

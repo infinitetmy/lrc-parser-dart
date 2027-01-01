@@ -30,9 +30,10 @@ class ListTokenSource extends TokenSource {
   @override
   // Fix 2: Return type must be non-nullable TokenFactory<Token>
   // We cast the default factory to satisfy the strict type requirement
-  TokenFactory<Token> get tokenFactory => CommonTokenFactory.DEFAULT as TokenFactory<Token>;
+  TokenFactory<Token> get tokenFactory =>
+      CommonTokenFactory.DEFAULT as TokenFactory<Token>;
 
   @override
   // Fix 3: Parameter type must be non-nullable TokenFactory<Token>
-  set tokenFactory(TokenFactory<Token> factory) {} 
+  set tokenFactory(TokenFactory<Token> factory) {}
 }

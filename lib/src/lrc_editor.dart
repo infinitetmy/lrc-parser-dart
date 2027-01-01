@@ -16,8 +16,8 @@ class LrcEditor {
 
   /// Constructor: specific empty init
   LrcEditor({Map<String, String>? tags, List<LrcLine>? lines})
-    : tags = tags ?? {},
-      lines = lines ?? [];
+      : tags = tags ?? {},
+        lines = lines ?? [];
 
   /// Factory: Initialize from an existing immutable LrcFile model
   factory LrcEditor.fromModel(LrcFile model) {
@@ -145,8 +145,7 @@ class LrcEditor {
       // Check if it's a "Standard" line
       // A standard line typically has exactly 1 "word" component that covers the whole text
       // and starts at the same time as the line.
-      bool isStandard =
-          line.words.length == 1 &&
+      bool isStandard = line.words.length == 1 &&
           line.words.first.timestamp == line.timestamp;
 
       if (isStandard) {
@@ -170,12 +169,12 @@ class LrcEditor {
   /// Provide EITHER [text] for a simple line OR [wordParts] for an extended line.
   /// - [timestamp]: The main timestamp for the line, e.g., `[00:10.00]`.
   /// - [text]: A simple string for the entire line's content.
-  /// - [wordParts]: A list of (timestamp, word) pairs for word-level sync.
-  ///   Example: `[(Duration(seconds: 10), 'Hello'), (Duration(milliseconds: 10500), ' world')]`
+  /// - [wordParts]: A list of timed words for word-level sync.
+  ///   Example: `[LrcWord(timestamp: Duration(seconds: 10), text: 'Hello')]`
   void addLyricsLine({
     required Duration timestamp,
     String? text,
-    List<(Duration, String)>? wordParts,
+    List<LrcWord>? wordParts,
   }) {
     // Ensure one and only one content type is provided
     assert(
@@ -190,11 +189,7 @@ class LrcEditor {
         words: [LrcWord(timestamp: timestamp, text: text)],
       );
     } else {
-      // wordParts must not be null here
-      final words = wordParts!.map((part) {
-        return LrcWord(timestamp: part.$1, text: part.$2);
-      }).toList();
-      newLine = LrcLine(timestamp: timestamp, words: words);
+      newLine = LrcLine(timestamp: timestamp, words: List.of(wordParts!));
     }
 
     // Find the correct index to insert the new line to maintain sort order.
@@ -420,9 +415,9 @@ class LrcEditor {
     } else {
       // Centiseconds (2 digits) - Standard LRC
       final cs = (d.inMilliseconds.remainder(1000) ~/ 10).toString().padLeft(
-        2,
-        '0',
-      );
+            2,
+            '0',
+          );
       fractional = cs;
     }
 

@@ -31,14 +31,15 @@ void main() {
       final lrc = LrcParser.parseString(input);
       expect(lrc.type, equals(LrcType.extended));
       expect(lrc.lines.length, equals(1));
-      
+
       final line = lrc.lines.first;
       expect(line.words.length, equals(3));
-      expect(line.timestamp,equals(Duration(seconds: 1)));
+      expect(line.timestamp, equals(Duration(seconds: 1)));
       expect(line.words[0].text, equals('Hel '));
       expect(line.words[0].timestamp, equals(Duration(seconds: 1)));
       expect(line.words[1].text, equals('lo '));
-      expect(line.words[1].timestamp, equals(Duration(seconds: 1, milliseconds: 500)));
+      expect(line.words[1].timestamp,
+          equals(Duration(seconds: 1, milliseconds: 500)));
 
       expect(line.text, equals('Hel lo World'));
     });
@@ -59,7 +60,7 @@ void main() {
 [ti:Title 2]
 """;
       final lrc = LrcParser.parseString(input);
-      
+
       expect(lrc.title, equals('Title 2')); // Last wins
       expect(lrc.errors.length, equals(1));
       expect(lrc.errors.first.message, contains('Duplicate tag key'));
@@ -71,7 +72,7 @@ void main() {
 
       expect(lrc.errors.length, equals(1));
       expect(lrc.errors.first.message, contains('precision too high'));
-      
+
       // Should still parse into Microseconds correctly
       // 1.12345 seconds = 1,123,450 microseconds
       expect(lrc.lines.first.timestamp.inMicroseconds, equals(1123450));
@@ -81,10 +82,10 @@ void main() {
       const input = "[00:10.00] <00:10.00>Start <00:09.00>Backwards";
       final lrc = LrcParser.parseString(input);
 
-      // Should have 2 errors: 
+      // Should have 2 errors:
       // 1. 09.00 < 10.00 (Previous sub-tag)
       // 2. 09.00 < 10.00 (Main line start)
-      expect(lrc.errors.length, greaterThanOrEqualTo(1)); 
+      expect(lrc.errors.length, greaterThanOrEqualTo(1));
       expect(lrc.errors.any((e) => e.message.contains('flow error')), isTrue);
     });
 

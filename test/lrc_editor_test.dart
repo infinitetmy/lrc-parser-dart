@@ -6,7 +6,7 @@ void main() {
     test('Creates from scratch and adds lines correctly', () {
       final editor = LrcEditor();
       editor.title = "New Song";
-      
+
       // Add lines out of order to test sorting
       editor.addLyricsLine(timestamp: Duration(seconds: 10), text: "Line 2");
       editor.addLyricsLine(timestamp: Duration(seconds: 5), text: "Line 1");
@@ -19,7 +19,7 @@ void main() {
     test('Shifts time correctly', () {
       final editor = LrcEditor();
       editor.addLyricsLine(timestamp: Duration(seconds: 10), text: "A");
-      
+
       // Shift forward 1 second
       editor.shiftTime(Duration(seconds: 1));
       expect(editor.lines[0].timestamp, equals(Duration(seconds: 11)));
@@ -32,7 +32,7 @@ void main() {
     test('Scales time correctly', () {
       final editor = LrcEditor();
       editor.addLyricsLine(timestamp: Duration(seconds: 10), text: "A");
-      
+
       // Double speed (timestamps become half) -> Scale by 0.5
       editor.scaleTime(0.5);
       expect(editor.lines[0].timestamp, equals(Duration(seconds: 5)));
@@ -60,13 +60,10 @@ void main() {
 
     test('Handles Extended Lyrics creation', () {
       final editor = LrcEditor();
-      editor.addLyricsLine(
-        timestamp: Duration(seconds: 1),
-        wordParts: [
-          (Duration(seconds: 1), "A"),
-          (Duration(seconds: 2), "B")
-        ]
-      );
+      editor.addLyricsLine(timestamp: Duration(seconds: 1), wordParts: [
+        LrcWord(timestamp: Duration(seconds: 1), text: "A"),
+        LrcWord(timestamp: Duration(seconds: 2), text: "B")
+      ]);
 
       expect(editor.type, equals(LrcType.extended));
       expect(editor.lines.first.words.length, equals(2));

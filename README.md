@@ -15,6 +15,9 @@ An ANTLR4-based Dart library for processing LRC lyrics files. This library suppo
 
 ## Installation
 
+The minimum SDK is Dart 2.12.0 (Flutter 2.0.0), matching antlr4 4.13.2.
+For word-level editing, pass a list of `LrcWord` objects to `wordParts`.
+
 1.  Add the ANTLR runtime to your `pubspec.yaml`.
 
 ```yaml
@@ -27,6 +30,34 @@ dependencies:
 ```dart
 import 'package:lrc_parser/lrc_parser.dart';
 ```
+
+## Build from source
+
+The generated Dart sources are included in Git. For normal development,
+run `dart pub get` and `dart test`.
+
+To regenerate the parser without any local ANTLR artifacts, run the following
+from the repository root with Git, Java 11+, curl and sha256sum installed.
+On macOS, use `shasum -a 256 -c -` in place of `sha256sum -c -`.
+
+```sh
+(
+  set -e
+  dart pub get
+  git submodule update --init -- grammar
+  mkdir -p build/antlr lib/src/generated
+  jar=build/antlr-4.13.2-complete.jar
+  curl -fsSL https://www.antlr.org/download/antlr-4.13.2-complete.jar -o "$jar"
+  echo "eae2dfa119a64327444672aff63e9ec35a20180dc5b8090b7a6ab85125df4d76  $jar" | sha256sum -c -
+  (cd grammar && java -jar "../$jar" -Dlanguage=Dart -visitor -no-listener -o ../build/antlr LRCMixedLexer.g4 LRCMixedParser.g4)
+  cp build/antlr/LRCMixed*.dart lib/src/generated/
+  dart test
+)
+```
+
+The generator leaves `.tokens` and `.interp` files under the ignored `build/`
+directory. For an offline rebuild with dependencies and the submodule already
+available, use `dart pub get --offline` and skip the download if the jar is cached.
 
 ## Usage
 
@@ -115,9 +146,9 @@ editor.addLyricsLine(
 editor.addLyricsLine(
   timestamp: Duration(seconds: 25),
   wordParts: [
-    (Duration(seconds: 25), "Sin"),
-    (Duration(milliseconds: 25500), "gle"),
-    (Duration(seconds: 26), " Word"),
+    LrcWord(timestamp: Duration(seconds: 25), text: "Sin"),
+    LrcWord(timestamp: Duration(milliseconds: 25500), text: "gle"),
+    LrcWord(timestamp: Duration(seconds: 26), text: " Word"),
   ]
 );
 ```

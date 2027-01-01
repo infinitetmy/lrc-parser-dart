@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.2
+
+*   Lowered the minimum Dart SDK to 2.12.0, the first null-safe release supported by ANTLR 4.13.2.
+*   **Breaking change.** `LrcEditor.addLyricsLine` now accepts `List<LrcWord>` for `wordParts`. Replace each Dart 3 record `(timestamp, text)` with `LrcWord(timestamp: timestamp, text: text)`.
+*   Exported `LrcWord` from `package:lrc_parser/lrc_parser.dart`.
+
 ## 0.0.1
 
 *   **Initial release.**
