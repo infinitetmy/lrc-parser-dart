@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'lyrics.dart';
 
+part 'subtitle_conversion.dart';
+
 enum LyricsLossPolicy { reject, allow }
 
 enum LyricsConversionSeverity { error, warning }
@@ -23,6 +25,10 @@ enum LyricsConversionIssueCode {
   overlappingIntervals,
   resolverFailure,
   outputMismatch,
+  droppedMetadata,
+  droppedCueAttribute,
+  flattenedText,
+  unsupportedMarkup,
 }
 
 typedef LyricsDurationResolver = Duration? Function(
@@ -98,6 +104,13 @@ class _Converter {
   );
 
   bool get millisecond => to == LyricsFormat.qrc || to == LyricsFormat.krc;
+  bool get subtitleTarget => _isSubtitle(to);
+  bool get durationTarget => millisecond || subtitleTarget;
+  int get resolution => to == LyricsFormat.ass
+      ? 10000
+      : durationTarget
+          ? 1000
+          : 1;
   bool get keepsWords => to == LyricsFormat.enhanced || millisecond;
   bool get hasErrors =>
       issues.any((i) => i.severity == LyricsConversionSeverity.error);
@@ -106,7 +119,8 @@ class _Converter {
       format == LyricsFormat.enhanced ||
       format == LyricsFormat.walaoke ||
       format == LyricsFormat.qrc ||
-      format == LyricsFormat.krc;
+      format == LyricsFormat.krc ||
+      _isSubtitle(format);
 
   void issue(
     LyricsConversionIssueCode code,
@@ -178,7 +192,7 @@ class _Converter {
     if (hasErrors) return LyricsConversionResult._(null, issues);
     // An identity conversion is not a normalization operation.
     if (from == to) return LyricsConversionResult._(source, issues);
-    if (!millisecond) {
+    if (!durationTarget) {
       _checkOverlaps(parsed.lines.expand((l) => l.timestamps));
       for (final line in parsed.lines) {
         _checkOverlaps(line.subtimestamps);
@@ -186,12 +200,30 @@ class _Converter {
     }
     final output = <String>[];
     final expected = <Object?>[];
+    final subtitleWriter =
+        subtitleTarget ? _SubtitleWriter(this, output, expected) : null;
+    subtitleWriter?.begin();
     for (final e in parsed.entries) {
       if (e is LyricsMetadata) {
-        output.add('[' + e.key + ':' + e.value + ']');
-        expected.add(['metadata', e.key, e.value]);
+        if (subtitleTarget || _isSubtitle(from)) {
+          issue(LyricsConversionIssueCode.droppedMetadata,
+              'Target cannot retain source metadata: ' + e.key,
+              loss: true, line: e.line, column: e.column);
+        } else {
+          output.add('[' + e.key + ':' + e.value + ']');
+          expected.add(['metadata', e.key, e.value]);
+        }
       } else if (e is LyricsLine) {
-        _writeLine(e, output, expected);
+        if (subtitleWriter != null) {
+          subtitleWriter.line(e);
+        } else {
+          if (e.attributes.isNotEmpty) {
+            issue(LyricsConversionIssueCode.droppedCueAttribute,
+                'Target has no subtitle cue attributes.',
+                loss: true, line: e.line, column: e.column);
+          }
+          _writeLine(e, output, expected);
+        }
       } else {
         issue(
           LyricsConversionIssueCode.unsupportedFormat,
@@ -322,7 +354,7 @@ class _Converter {
     final sorted = timestamps
         .where((t) => t.start != null && t.duration != null)
         .toList()
-          ..sort((a, b) => a.start!.compareTo(b.start!));
+      ..sort((a, b) => a.start!.compareTo(b.start!));
     int? latestEnd;
     for (final t in sorted) {
       final start = t.start!.inMicroseconds;
@@ -350,14 +382,14 @@ class _Converter {
       return null;
     }
     final us = v + shift;
-    if (millisecond && us % 1000 != 0) {
+    if (resolution > 1 && us % resolution != 0) {
       at(
         LyricsConversionIssueCode.precisionLoss,
-        'Sub-millisecond precision would be truncated.',
+        'Target timestamp precision would truncate this value.',
         t,
         loss: true,
       );
-      return us ~/ 1000 * 1000;
+      return us ~/ resolution * resolution;
     }
     return us;
   }
@@ -584,11 +616,13 @@ class _Converter {
           ]);
         }
       } else {
-        payload.write(l.text);
-        if (l.text.isNotEmpty) segments.add([l.text, null]);
+        final text = _subtitleTextForTarget(this, l);
+        if (text == null) return;
+        payload.write(text);
+        if (text.isNotEmpty) segments.add([text, null]);
       }
       output.add(header.toString() + (singer ?? '') + payload.toString());
-      expected.add(['line', singer, times, segments]);
+      expected.add(['line', singer, times, segments, <String, String>{}]);
     }
   }
 
@@ -640,6 +674,7 @@ List<Object?> _signature(LyricsParseResult parsed) {
               if (s.text.isNotEmpty || s.timestamp != null)
                 [s.text, s.timestamp == null ? null : stamp(s.timestamp!)],
           ],
+          _orderedAttributes(e.attributes),
         ],
   ];
 }

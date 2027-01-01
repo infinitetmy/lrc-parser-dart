@@ -10,14 +10,21 @@ import 'generated/QRCLexer.dart';
 import 'generated/QRCParser.dart';
 import 'generated/WalaokeLexer.dart';
 import 'generated/WalaokeParser.dart';
+import 'generated/SrtLexer.dart' as srt_lexer;
+import 'generated/SrtParser.dart' as srt_parser;
+import 'generated/VttLexer.dart' as vtt_lexer;
+import 'generated/VttParser.dart' as vtt_parser;
+import 'generated/AssLexer.dart' as ass_lexer;
+import 'generated/AssParser.dart' as ass_parser;
 
 part 'traversal.dart';
 part 'scanner.dart';
 part 'timeline.dart';
 part 'scope.dart';
 part 'record_parse.dart';
+part 'subtitle_parse.dart';
 
-enum LyricsFormat { normal, enhanced, walaoke, qrc, krc }
+enum LyricsFormat { normal, enhanced, walaoke, qrc, krc, srt, ass, webvtt }
 
 final _millisecondHeader = RegExp(r'\[\d+,\d+\]');
 final _singerMarker = RegExp(r'[MFD]:');
@@ -28,6 +35,8 @@ final _singerMarker = RegExp(r'[MFD]:');
 /// An LRC word timestamp takes precedence over a Walaoke singer prefix.
 /// Calling this function does not change the default parser in [parseLyrics].
 LyricsFormat? detectLyricsFormat(String source) {
+  final subtitle = _detectSubtitle(source);
+  if (subtitle != null) return subtitle;
   final hasEnvelope = source.contains('<QrcInfos');
   if (hasEnvelope || _millisecondHeader.hasMatch(source)) {
     // The line headers are identical. Only count word markers that belong
@@ -151,6 +160,15 @@ class LyricsParseResult {
         _documentParser = null,
         _documentTree = null;
 
+  // Subtitle formats have a structural full-document tree and materialize
+  // their model directly because their cue rules differ from LRC.
+  LyricsParseResult._withEntries(this.format, Parser parser,
+      ParserRuleContext tree, this.diagnostics, this._recordEntries)
+      : strategy = LyricsParseStrategy.document,
+        _documentParser = parser,
+        _documentTree = tree,
+        _loadDocument = null;
+
   /// Metadata and timed lines in source order, including recovered entries.
   late final List<LyricsEntry> entries =
       _recordEntries ?? List.unmodifiable(_readEntries(this));
@@ -196,6 +214,9 @@ LyricsParseResult parseLyrics(String source,
         LyricsMetadataStrategy.completeScan,
     LyricsParseStrategy strategy = LyricsParseStrategy.document}) {
   final selected = format ?? LyricsFormat.enhanced;
+  if (_subtitleFormat(selected)) {
+    return _parseSubtitle(source, selected, scope, metadataStrategy);
+  }
   final projection = scope == LyricsParseScope.all
       ? null
       : _selectSource(source, selected, scope, metadataStrategy);
@@ -290,6 +311,11 @@ LyricsParseResult parseLyrics(String source,
           parser,
           entry(
               parser.krcFile, parser.metadataDocument, parser.lyricsDocument));
+    case LyricsFormat.srt:
+    case LyricsFormat.ass:
+    case LyricsFormat.webvtt:
+      // Subtitle formats are dispatched before projection of LRC records.
+      throw StateError('Subtitle format reached the LRC parser');
   }
 }
 

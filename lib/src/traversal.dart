@@ -27,10 +27,16 @@ class LyricsLine extends LyricsEntry {
   /// Explicit Walaoke prefix (M:, F: or D:), null on unmarked lines.
   final String? singer;
 
+  /// Subtitle-specific raw fields such as cue identifiers/settings and ASS
+  /// Dialogue attributes. Empty for LRC, Walaoke, QRC and KRC.
+  final Map<String, String> attributes;
+
   LyricsLine._(Token start, List<LyricsTimestamp> timestamps,
-      List<LyricsSegment> segments, this.singer)
+      List<LyricsSegment> segments, this.singer,
+      {Map<String, String> attributes = const {}})
       : timestamps = List.unmodifiable(timestamps),
         segments = List.unmodifiable(segments),
+        attributes = Map.unmodifiable(attributes),
         super._(start);
 
   LyricsLine._scanned(
@@ -38,6 +44,7 @@ class LyricsLine extends LyricsEntry {
       : timestamps = List.unmodifiable(times),
         segments = List.unmodifiable(parts),
         singer = null,
+        attributes = const {},
         super._position(row, col);
 
   String get text => segments.map((segment) => segment.text).join();
@@ -64,8 +71,12 @@ class LyricsTimestamp {
   /// Absolute time before applying any global offset. Null for invalid values.
   final Duration? start;
 
-  /// Explicit duration in QRC and KRC, otherwise null.
+  /// Explicit duration in QRC, KRC and subtitle cue intervals, otherwise null.
   final Duration? duration;
+
+  /// Explicit end, when both start and duration are available.
+  Duration? get end =>
+      start == null || duration == null ? null : start! + duration!;
 
   /// Original KRC word offset from the line start.
   final Duration? offset;
@@ -75,6 +86,14 @@ class LyricsTimestamp {
 
   LyricsTimestamp._scanned(this.line, this.column, this.raw, this.start)
       : duration = null,
+        offset = null,
+        flag = null;
+
+  LyricsTimestamp._subtitle(
+      Token token, int startOffset, this.raw, this.start, this.duration)
+      : line = token.line ?? 1,
+        column = token.charPositionInLine +
+            _columnWidth(token.text ?? '', 0, startOffset),
         offset = null,
         flag = null;
 

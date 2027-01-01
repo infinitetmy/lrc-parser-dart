@@ -25,6 +25,7 @@ String modelSignature(LyricsParseResult parsed) => jsonEncode([
             entry.line,
             entry.column,
             entry.singer,
+            entry.attributes,
             entry.text,
             entry.timestamps.map(_time).toList(),
             entry.segments.map((s) => [s.text, _time(s.timestamp)]).toList(),

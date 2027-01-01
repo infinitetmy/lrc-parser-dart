@@ -2,6 +2,8 @@
 
 ## 0.0.4
 
+* Added target-independent SRT, WebVTT and ASS/SSA parsing and conversion,
+  explicit cue intervals/attributes and duration-aware timeline lookup.
 * Added validated conversion among all five decoded lyric formats, explicit
   loss policies, timing resolvers and typed conversion issues.
 * Added opt-in ANTLR-only record-local traversal with full-document fallback

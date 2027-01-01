@@ -11,7 +11,7 @@ appear too early or too late.
 
 ## Main features
 
-- Detect and read normal LRC, enhanced LRC, Walaoke, QRC and KRC.
+- Detect, read and convert normal LRC, enhanced LRC, Walaoke, decoded QRC/KRC, SRT, WebVTT and text ASS/SSA.
 - Read the title, artist, lyric lines and individual word timings.
 - Find problems such as missing brackets and lines accidentally joined together.
 - Edit LRC metadata, shift timestamps, scale timings for a different playback speed and export LRC text.
@@ -106,6 +106,9 @@ format or `null` when there isn't enough information.
 | Walaoke | `LyricsFormat.walaoke` | `[00:01.00]F: text` |
 | Decoded QRC | `LyricsFormat.qrc` | `[1000,500]text(1000,500)` |
 | Decoded KRC | `LyricsFormat.krc` | `[1000,500]<0,500,0>text` |
+| SubRip | `LyricsFormat.srt` | `00:00:01,000 --> 00:00:02,000` |
+| WebVTT | `LyricsFormat.webvtt` | `00:01.000 --> 00:02.000` |
+| ASS/SSA | `LyricsFormat.ass` | `Dialogue: ...` with declared Events Format |
 
 QRC and KRC must already be decoded into text. Word start times are measured
 from the beginning of the track. KRC also exposes the original word offset.
@@ -285,7 +288,8 @@ if (result.isSuccess) {
 ```
 
 Conversion operates on decoded text: normal LRC, enhanced LRC, Walaoke,
-QRC and KRC. It does not encrypt/decrypt QRC or KRC containers. All 25
+QRC, KRC and plain subtitle cue formats (SRT, WebVTT, ASS/SSA). It does
+not encrypt/decrypt QRC or KRC containers. All 64
 source/target combinations are available where the input and output
 formats can actually represent the data. Malformed inputs and invalid
 timings are rejected. Metadata and raw clock values (including an
@@ -300,7 +304,7 @@ truncation and unsupported word layouts or overlapping intervals.
 It verifies the written output using the target ANTLR parser and
 compares the resulting text and timing model.
 
-No unknown end or word times are automatically fabricated. QRC/KRC
+No unknown end or word times are automatically fabricated. QRC/KRC and subtitle cues
 require explicit durations: pass the optional callbacks above when the
 source has no durations. KRC word flags absent in the source require
 an explicit `krcWordFlag` value. A caller who does not have the required
@@ -308,3 +312,66 @@ timing data receives a typed error, even with lossy conversion enabled.
 
 Same-format conversion validates the source and returns the original
 decoded text without normalizing it.
+
+## Read and convert subtitle cues
+
+```dart
+final result = parseLyrics(source, format: LyricsFormat.srt);
+for (final line in result.lines) {
+  final cue = line.timestamps.single;
+  print(cue.start); // Explicit cue start
+  print(cue.end);   // Explicit cue end, if valid
+}
+final timeline = LyricsTimeline.fromSource(source, format: LyricsFormat.srt);
+final currentCue = timeline.cursor().update(playerPosition);
+```
+
+Supported subtitle formats are canonical indexed SRT (comma-millisecond
+timestamps), WebVTT (WEBVTT header; dot-millisecond timestamps with optional
+hours) and text ASS/SSA Dialogue events (centisecond timestamps). SSA uses
+`LyricsFormat.ass`. All expose multiline text or raw ASS control text and
+explicit start/duration/end values in the shared model. `line.attributes`
+retains cue identifiers, raw SRT/VTT settings and ASS Dialogue attributes.
+
+SRT and WebVTT require empty lines between cues. ASS/SSA requires an
+`[Events]` section and valid declared `Format` with unique Start, End and
+final Text fields; commas within Text are kept. The parser reports invalid
+clock ranges, missing/invalid event fields, invalid intervals and WebVTT
+start/block ordering. It does not render styles, interpret WebVTT inline
+markup or turn ASS karaoke/control tags into invented word timings. Style,
+comment, region, header and other raw records are preserved as metadata;
+ASS controls stay in raw dialogue text. SRT has no metadata records.
+
+The subtitle grammars parse document structure. The scope option filters
+the resulting metadata or lyric model; for WebVTT/ASS, the structural tree
+remains accessible because validation and ASS field order require reading
+its structure. SRT metadata-only skips its body entirely. The older five
+formats retain their existing selective/record-local behavior. Subtitle
+formats use the document parser even if record-local was requested.
+
+Subtitle timelines from source respect explicit half-open [start,end)
+intervals by default. They return null during gaps and after the last cue;
+if cues overlap, the later active start wins, with source order breaking
+ties, and an earlier cue can reappear when a later cue ends. For a model
+you already parsed, use
+`LyricsTimeline.fromLines(result.lines, respectDurations: true)`.
+The original start-only timeline behavior remains the default for
+`fromLines` and normal LRC playback.
+
+Conversion to SRT, WebVTT and ASS requires a positive explicit cue duration,
+or a caller-supplied line-duration resolver when the input is start-only.
+SRT/WebVTT writers use millisecond precision; ASS uses centiseconds and
+canonical default styling. Cross-format losses (metadata/offset tags, cue
+attributes, word timings, line ends, precision, speaker and multiline text)
+are reported explicitly. A strict conversion refuses loss; opt in with
+`LyricsLossPolicy.allow` only if the reported loss is intentional. Ordinary
+ASS hard line breaks can be mapped to multiline text, but ASS override,
+karaoke, soft-break and hard-space controls are not silently converted.
+Same-format validation preserves the original decoded text. The LRC editor
+and scanner remain LRC-specific; use the generic parse/convert APIs for
+subtitles.
+
+All grammar definitions are shared and target-independent. The repository
+adds portable SRT, WebVTT and ASS/SSA grammars and their ANTLR-generated Dart
+parsers, using the same version and generation procedure as the earlier
+formats.
