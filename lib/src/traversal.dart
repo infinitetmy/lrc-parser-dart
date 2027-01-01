@@ -47,6 +47,14 @@ class LyricsLine extends LyricsEntry {
         attributes = const {},
         super._position(row, col);
 
+  LyricsLine._occurrence(LyricsLine source, LyricsTimestamp timestamp,
+      Iterable<LyricsSegment> parts)
+      : timestamps = List.unmodifiable([timestamp]),
+        segments = List.unmodifiable(parts),
+        singer = source.singer,
+        attributes = source.attributes,
+        super._position(source.line, source.column);
+
   String get text => segments.map((segment) => segment.text).join();
 
   Iterable<LyricsTimestamp> get subtimestamps =>
@@ -88,6 +96,17 @@ class LyricsTimestamp {
       : duration = null,
         offset = null,
         flag = null;
+
+  // Preserve the original token and source coordinates for diagnostics while
+  // shifting the typed playback clock of an expanded repeated occurrence.
+  LyricsTimestamp._shifted(LyricsTimestamp source, Duration shift)
+      : line = source.line,
+        column = source.column,
+        raw = source.raw,
+        start = source.start == null ? null : source.start! + shift,
+        duration = source.duration,
+        offset = source.offset,
+        flag = source.flag;
 
   LyricsTimestamp._subtitle(
       Token token, int startOffset, this.raw, this.start, this.duration)

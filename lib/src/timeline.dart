@@ -67,8 +67,8 @@ class _ActiveIndex<T> {
         left == null || right == null ? null : (left > right ? left : right);
   }
 
-  int at(int time) {
-    final limit = _floor(cues, time);
+  int at(int time, [int? floor]) {
+    final limit = floor ?? _floor(cues, time);
     if (limit < 0) return -1;
     return _find(1, 0, cues.length - 1, limit, time);
   }
@@ -85,8 +85,61 @@ class _ActiveIndex<T> {
 
 class _IndexedLine {
   final LyricsLine line;
+  final int firstStart;
   final List<_Cue<LyricsSegment>> words;
-  _IndexedLine(this.line, this.words);
+  _IndexedLine(this.line, this.firstStart, this.words);
+}
+
+// Only line cues carry the original timestamp. Word cues remain lightweight.
+class _LineCue extends _Cue<_IndexedLine> {
+  final LyricsTimestamp timestamp;
+  _LineCue(this.timestamp, int order, _IndexedLine value)
+      : super(timestamp.start!.inMicroseconds, order, value,
+            timestamp.end?.inMicroseconds);
+}
+
+/// A single chronological occurrence of a source [LyricsLine].
+///
+/// A line with repeated leading timestamps produces one occurrence for each
+/// valid timestamp, including equal-time duplicates.
+class LyricsOccurrence {
+  final _LineCue _cue;
+  LyricsOccurrence._(this._cue);
+
+  /// The original source line, which may have multiple leading timestamps.
+  LyricsLine get line => _cue.value.line;
+
+  /// The exact leading timestamp for this occurrence.
+  LyricsTimestamp get timestamp => _cue.timestamp;
+  Duration get start => timestamp.start!;
+  Duration? get duration => timestamp.duration;
+  Duration? get end => timestamp.end;
+
+  /// Unique zero-based occurrence ordinal in original source traversal order.
+  /// Equal timestamps therefore remain separately identifiable.
+  int get sourceOrder => _cue.order;
+
+  /// Produces a line with only this occurrence's leading timestamp.
+  /// Word clocks are shifted by the difference from the first valid source
+  /// line clock, exactly as the playback word index does. Original source
+  /// coordinates and raw token spellings remain intact. The source is
+  /// immutable and unchanged. Expansion takes O(W) for W source segments;
+  /// the ordinary occurrence window does not perform this work.
+  LyricsLine toLine() {
+    final source = line;
+    if (source.timestamps.length == 1) return source;
+    final shift = Duration(microseconds: _cue.time - _cue.value.firstStart);
+    final segments = shift == Duration.zero
+        ? source.segments
+        : source.segments.map((segment) {
+            final stamp = segment.timestamp;
+            return stamp?.start == null
+                ? segment
+                : LyricsSegment._(
+                    segment.text, LyricsTimestamp._shifted(stamp!, shift));
+          });
+    return LyricsLine._occurrence(source, timestamp, segments);
+  }
 }
 
 LyricsSegment? _word(List<_Cue<LyricsSegment>> words, int i) =>
@@ -99,7 +152,7 @@ LyricsSegment? _word(List<_Cue<LyricsSegment>> words, int i) =>
 /// subtitle mode a cue is active until (but not including) its end, and an
 /// earlier overlapping cue can become active again after a later one ends.
 class LyricsTimeline {
-  final List<_Cue<_IndexedLine>> _cues;
+  final List<_LineCue> _cues;
   final _ActiveIndex<_IndexedLine>? _active;
   LyricsTimeline._(this._cues, this._active);
 
@@ -124,7 +177,7 @@ class LyricsTimeline {
   /// first valid line clock, so the same words highlight again on later repeats.
   factory LyricsTimeline.fromLines(Iterable<LyricsLine> lines,
       {bool respectDurations = false}) {
-    final cues = <_Cue<_IndexedLine>>[];
+    final cues = <_LineCue>[];
     for (final line in lines) {
       _IndexedLine? indexed;
       for (final stamp in line.timestamps) {
@@ -140,11 +193,9 @@ class LyricsTimeline {
             }
           }
           words.sort((a, b) => a.compareTo(b));
-          indexed = _IndexedLine(line, words);
+          indexed = _IndexedLine(line, us, words);
         }
-        final duration = stamp.duration;
-        final end = duration == null ? null : us + duration.inMicroseconds;
-        cues.add(_Cue(us, cues.length, indexed, end));
+        cues.add(_LineCue(stamp, cues.length, indexed));
       }
     }
     cues.sort((a, b) => a.compareTo(b));
@@ -159,6 +210,12 @@ class LyricsTimeline {
   LyricsLine? at(Duration position) {
     final i = _indexAt(position.inMicroseconds);
     return i < 0 ? null : _cues[i].value.line;
+  }
+
+  /// The active occurrence, including the exact leading timestamp, or null.
+  LyricsOccurrence? occurrenceAt(Duration position) {
+    final i = _indexAt(position.inMicroseconds);
+    return i < 0 ? null : LyricsOccurrence._(_cues[i]);
   }
 
   /// Null before an explicit word clock or after an empty terminal marker.
@@ -178,21 +235,84 @@ class LyricsTimeline {
 class LyricsCursor {
   final LyricsTimeline _timeline;
   int _lineIndex = -1, _wordIndex = -1;
+  // Inactive playback has a split between previous and upcoming cues.
+  // Null also covers a cursor that has never been updated.
+  int? _gapBoundary;
   LyricsCursor._(this._timeline);
 
   LyricsLine? get line =>
       _lineIndex < 0 ? null : _timeline._cues[_lineIndex].value.line;
+
+  /// The active occurrence, including its exact timestamp and source ordinal.
+  LyricsOccurrence? get occurrence =>
+      _lineIndex < 0 ? null : LyricsOccurrence._(_timeline._cues[_lineIndex]);
   LyricsSegment? get word => _lineIndex < 0
       ? null
       : _word(_timeline._cues[_lineIndex].value.words, _wordIndex);
+
+  /// Returns up to [before] occurrences before the current line, the current
+  /// occurrence, and up to [after] after it, in chronological order.
+  ///
+  /// Call [update] first. Before that, the window is empty. If no cue is
+  /// active (before the first start or in a duration-aware gap), there is no
+  /// center: previous and upcoming cues come from either side of the current
+  /// position. Counts are clipped at the beginning and end of the timeline.
+  /// Repeated line timestamps remain separate occurrences. The returned
+  /// list is immutable; reading it does not change [line] or [word].
+  /// Negative counts are rejected. Work and allocation are O(k) for k
+  /// returned occurrences, without searching or traversing the timeline.
+  List<LyricsLine> window({int before = 5, int after = 5}) =>
+      _window(before, after, (cue) => cue.value.line);
+
+  /// Same boundaries as [window], but exposes each occurrence's actual
+  /// timestamp and source ordinal without duplicating the source line.
+  /// Call [LyricsOccurrence.toLine] only when a single-stamp line is needed.
+  List<LyricsOccurrence> windowOccurrences({int before = 5, int after = 5}) =>
+      _window(before, after, (cue) => LyricsOccurrence._(cue));
+
+  List<T> _window<T>(int before, int after, T Function(_LineCue) select) {
+    if (before < 0) {
+      throw RangeError.value(before, 'before', 'Must be non-negative');
+    }
+    if (after < 0) {
+      throw RangeError.value(after, 'after', 'Must be non-negative');
+    }
+    final cues = _timeline._cues;
+    final int centerStart;
+    final int centerEnd;
+    if (_lineIndex >= 0) {
+      centerStart = _lineIndex;
+      centerEnd = _lineIndex + 1;
+    } else {
+      final boundary = _gapBoundary;
+      if (boundary == null) return List<T>.unmodifiable(<T>[]);
+      centerStart = boundary;
+      centerEnd = boundary;
+    }
+    // Clamp counts before adding or subtracting, including very large counts.
+    final lo = centerStart - (before < centerStart ? before : centerStart);
+    final remaining = cues.length - centerEnd;
+    final hi = centerEnd + (after < remaining ? after : remaining);
+    return List<T>.unmodifiable(
+        Iterable<T>.generate(hi - lo, (i) => select(cues[lo + i])));
+  }
 
   /// Returns the current line and updates [word] in the same lookup.
   LyricsLine? update(Duration position) {
     final us = position.inMicroseconds;
     final cues = _timeline._cues;
-    final next = _timeline._active == null
-        ? _advance(cues, _lineIndex, us)
-        : _timeline._indexAt(us);
+    final active = _timeline._active;
+    final int next;
+    if (active == null) {
+      next = _advance(cues, _lineIndex, us);
+      _gapBoundary = next < 0 ? 0 : null;
+    } else {
+      // Share the chronological floor with the interval lookup so a window
+      // in a gap needs no extra binary search.
+      final floor = _floor(cues, us);
+      next = active.at(us, floor);
+      _gapBoundary = next < 0 ? floor + 1 : null;
+    }
     if (next != _lineIndex) _wordIndex = -1;
     _lineIndex = next;
     if (next >= 0) {

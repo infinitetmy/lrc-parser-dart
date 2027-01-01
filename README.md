@@ -199,6 +199,11 @@ final lineAtSeek = timeline.at(const Duration(seconds: 35));
 final cursor = timeline.cursor(); // keep across playback ticks
 final currentLine = cursor.update(position);
 final currentWord = cursor.word; // null if no active explicit word
+final visibleLines = cursor.window(before: 5, after: 5);
+final occurrences = cursor.windowOccurrences(before: 5, after: 5);
+for (final occurrence in occurrences) {
+  print('${occurrence.start}: ${occurrence.line.text}');
+}
 ```
 
 The scanner is linear and lazy; it does not attempt ANTLR error recovery.
@@ -211,6 +216,43 @@ last line persists; empty word markers clear word highlighting. Repeated
 line clocks replay word timings relative to the first line clock. No global
 offset is automatically applied. To index other supported formats or
 recovered input, use `LyricsTimeline.fromLines(parseLyrics(source, format: format).lines)`.
+After each `update`, `cursor.window(before: 5, after: 5)` returns an immutable
+list of up to 11 chronological line occurrences, centered on the active line.
+The window contains the same `LyricsLine` objects as the timeline; leading
+timestamps remain on each line, and repeated timestamps may return the same
+line object more than once. It does not change the active line or word. At
+the beginning or end counts are clipped. An uninitialized cursor returns an
+empty list. Before the first cue or in an explicit-duration gap, there is
+no center: the window takes up to `before` earlier starts and `after` upcoming
+starts relative to the playback position. In an overlap it centers on the
+active occurrence selected by the timeline. Normal LRC retains its final
+line; duration-aware subtitles have no center after the final cue ends.
+Negative counts throw `RangeError`; zero counts return just the active
+occurrence, or an empty list if none is active.
+
+For repeated leading timestamps such as `[00:10.00][00:30.00]Example`,
+use `cursor.windowOccurrences()` to get two separately identifiable
+`LyricsOccurrence` objects at 10 and 30 seconds. Each has `line`, the exact
+`timestamp`, `start`, `duration`, `end`, and a unique `sourceOrder`.
+`cursor.occurrence` and `timeline.occurrenceAt(position)` expose the active
+occurrence directly. `occurrence.toLine()` returns an immutable line with
+one leading timestamp and word starts shifted relative to that occurrence,
+without changing the source line. Raw source token strings and coordinates
+remain original; the typed `start` values carry the shifted playback clocks.
+Expansion is optional and costs O(W) for W segments per expanded line. If
+no expansion is needed, read `occurrence.start` and `occurrence.line.text`
+directly, without rebuilding the line.
+
+Window extraction costs O(k) time and O(k) memory for k returned occurrences,
+independent of the total timeline size. Word/subtimestamp lookup uses each
+line's pre-sorted word index: nearby forward ticks advance incrementally;
+large jumps or backward seeks use binary search (O(log W) worst case).
+Word selection is start-based: a word remains selected until the next
+subclock or an empty terminal marker; QRC/KRC word durations are still
+available in the model but do not change this selection rule.
+Duration-aware subtitle line selection remains O(log L) per update, including
+overlaps and gaps. No full-file traversal or parse is needed per playback tick.
+
 Run `dart run benchmark/traversal.dart /path/to/input.lrc` to measure your file.
 
 ## Parse only the records you need
