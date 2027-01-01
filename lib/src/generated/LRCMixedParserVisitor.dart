@@ -130,6 +130,11 @@ abstract class LRCMixedParserVisitor<T> extends ParseTreeVisitor<T> {
   /// Return the visitor result.
   T? visitNumber(NumberContext ctx);
 
+  /// Visit a parse tree produced by [LRCMixedParser.metadataKey].
+  /// [ctx] the parse tree.
+  /// Return the visitor result.
+  T? visitMetadataKey(MetadataKeyContext ctx);
+
   /// Visit a parse tree produced by [LRCMixedParser.annotation].
   /// [ctx] the parse tree.
   /// Return the visitor result.

@@ -58,6 +58,7 @@ class LyricsDocument {
           parseLyrics(source, format: format, strategy: strategy));
 
   Iterable<LyricsMetadata> get metadata => entries.whereType<LyricsMetadata>();
+  LyricsMetadataView get metadataView => LyricsMetadataView(metadata);
   Iterable<LyricsLine> get cues => entries.whereType<LyricsLine>();
 
   LyricsDocumentEditor edit() => LyricsDocumentEditor.fromDocument(this);
@@ -182,6 +183,7 @@ class LyricsDocumentEditor {
   List<LyricsEntry> get entries => List.unmodifiable(_entries);
   List<LyricsMetadata> get metadata =>
       List.unmodifiable(_entries.whereType<LyricsMetadata>());
+  LyricsMetadataView get metadataView => LyricsMetadataView(metadata);
   List<LyricsLine> get cues =>
       List.unmodifiable(_entries.whereType<LyricsLine>());
 

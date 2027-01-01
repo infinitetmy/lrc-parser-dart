@@ -1,6 +1,7 @@
 import 'package:antlr4/antlr4.dart';
 
 import 'lyrics.dart';
+import 'metadata_key.dart';
 
 /// Safe structural fixes by default; best effort also permits clock rollover.
 enum LyricsRepairMode { safe, bestEffort }
@@ -43,7 +44,8 @@ class LyricsRepairResult {
 
 final _clock = RegExp(r'^[\[<](\d+):(\d+)\.(\d+)');
 final _milliseconds = RegExp(r'^\[\d+,\d+');
-final _metadata = RegExp(r'^\[[A-Za-z#][A-Za-z0-9_#-]*:[^\[\]\r\n]*$');
+final _metadata =
+    RegExp(r'^\[' + metadataKeyPattern + r':[^\[\]\r\n]*$', unicode: true);
 final _qrcWord = RegExp(r'^\(\d+,\d+$');
 final _krcWord = RegExp(r'^<\d+,\d+,\d+$');
 final _lineBreak = RegExp(r'\r\n|\r|\n');

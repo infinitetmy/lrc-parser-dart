@@ -105,6 +105,11 @@ abstract class LRCNormalParserVisitor<T> extends ParseTreeVisitor<T> {
   /// Return the visitor result.
   T? visitNumber(NumberContext ctx);
 
+  /// Visit a parse tree produced by [LRCNormalParser.metadataKey].
+  /// [ctx] the parse tree.
+  /// Return the visitor result.
+  T? visitMetadataKey(MetadataKeyContext ctx);
+
   /// Visit a parse tree produced by [LRCNormalParser.annotation].
   /// [ctx] the parse tree.
   /// Return the visitor result.

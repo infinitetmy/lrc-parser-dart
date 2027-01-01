@@ -9,11 +9,11 @@ const int RULE_lrcFile = 0, RULE_idSection = 1, RULE_timeSection = 2, RULE_timed
           RULE_clockFields = 7, RULE_lyrics1 = 8, RULE_lyrics2 = 9, RULE_lineText = 10,
           RULE_lyrics = 11, RULE_lines = 12, RULE_line = 13, RULE_entry = 14,
           RULE_idLine = 15, RULE_idValue = 16, RULE_numericAnnotation = 17,
-          RULE_number = 18, RULE_annotation = 19, RULE_mergedLine = 20,
-          RULE_extraClosingBracket = 21, RULE_brokenTag = 22, RULE_missingClosingBracket = 23,
-          RULE_incompleteTag = 24, RULE_unexpectedText = 25, RULE_document = 26,
-          RULE_metadataDocument = 27, RULE_lyricsDocument = 28, RULE_skippedClock = 29,
-          RULE_skippedId = 30;
+          RULE_number = 18, RULE_metadataKey = 19, RULE_annotation = 20,
+          RULE_mergedLine = 21, RULE_extraClosingBracket = 22, RULE_brokenTag = 23,
+          RULE_missingClosingBracket = 24, RULE_incompleteTag = 25, RULE_unexpectedText = 26,
+          RULE_document = 27, RULE_metadataDocument = 28, RULE_lyricsDocument = 29,
+          RULE_skippedClock = 30, RULE_skippedId = 31;
 class LRCNormalParser extends Parser {
   static final checkVersion = () => RuntimeMetaData.checkVersion('4.13.2', RuntimeMetaData.VERSION);
   static const int TOKEN_EOF = IntStream.EOF;
@@ -31,9 +31,10 @@ class LRCNormalParser extends Parser {
     'lrcFile', 'idSection', 'timeSection', 'timedLine', 'emptyContentTimeLine',
     'lineLevelTimeLine', 'timeTag', 'clockFields', 'lyrics1', 'lyrics2',
     'lineText', 'lyrics', 'lines', 'line', 'entry', 'idLine', 'idValue',
-    'numericAnnotation', 'number', 'annotation', 'mergedLine', 'extraClosingBracket',
-    'brokenTag', 'missingClosingBracket', 'incompleteTag', 'unexpectedText',
-    'document', 'metadataDocument', 'lyricsDocument', 'skippedClock', 'skippedId'
+    'numericAnnotation', 'number', 'metadataKey', 'annotation', 'mergedLine',
+    'extraClosingBracket', 'brokenTag', 'missingClosingBracket', 'incompleteTag',
+    'unexpectedText', 'document', 'metadataDocument', 'lyricsDocument',
+    'skippedClock', 'skippedId'
   ];
 
   static final List<String?> _LITERAL_NAMES = [
@@ -70,9 +71,9 @@ class LRCNormalParser extends Parser {
     enterRule(_localctx, 0, RULE_lrcFile);
     try {
       enterOuterAlt(_localctx, 1);
-      state = 62;
+      state = 64;
       lines();
-      state = 63;
+      state = 65;
       match(TOKEN_EOF);
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -91,73 +92,73 @@ class LRCNormalParser extends Parser {
     try {
       int _alt;
       enterOuterAlt(_localctx, 1);
-      state = 68;
+      state = 70;
       errorHandler.sync(this);
       _la = tokenStream.LA(1)!;
       while (_la == TOKEN_NEWLINE) {
-        state = 65;
+        state = 67;
         match(TOKEN_NEWLINE);
-        state = 70;
+        state = 72;
         errorHandler.sync(this);
         _la = tokenStream.LA(1)!;
       }
-      state = 85;
+      state = 87;
       errorHandler.sync(this);
       _alt = interpreter!.adaptivePredict(tokenStream, 4, context);
       while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
         if (_alt == 1) {
-          state = 72;
-          errorHandler.sync(this);
-          _la = tokenStream.LA(1)!;
-          if (_la == TOKEN_SPACE) {
-            state = 71;
-            match(TOKEN_SPACE);
-          }
-
           state = 74;
-          idLine();
-          state = 76;
           errorHandler.sync(this);
           _la = tokenStream.LA(1)!;
           if (_la == TOKEN_SPACE) {
-            state = 75;
+            state = 73;
             match(TOKEN_SPACE);
           }
 
-          state = 79;
+          state = 76;
+          idLine();
+          state = 78;
+          errorHandler.sync(this);
+          _la = tokenStream.LA(1)!;
+          if (_la == TOKEN_SPACE) {
+            state = 77;
+            match(TOKEN_SPACE);
+          }
+
+          state = 81;
           errorHandler.sync(this);
           _la = tokenStream.LA(1)!;
           do {
-            state = 78;
+            state = 80;
             match(TOKEN_NEWLINE);
-            state = 81;
+            state = 83;
             errorHandler.sync(this);
             _la = tokenStream.LA(1)!;
           } while (_la == TOKEN_NEWLINE);
         }
-        state = 87;
+        state = 89;
         errorHandler.sync(this);
         _alt = interpreter!.adaptivePredict(tokenStream, 4, context);
       }
-      state = 95;
+      state = 97;
       errorHandler.sync(this);
       _la = tokenStream.LA(1)!;
       if (_la == TOKEN_SPACE || _la == TOKEN_TAG_OPEN) {
-        state = 89;
+        state = 91;
         errorHandler.sync(this);
         _la = tokenStream.LA(1)!;
         if (_la == TOKEN_SPACE) {
-          state = 88;
+          state = 90;
           match(TOKEN_SPACE);
         }
 
-        state = 91;
-        idLine();
         state = 93;
+        idLine();
+        state = 95;
         errorHandler.sync(this);
         _la = tokenStream.LA(1)!;
         if (_la == TOKEN_SPACE) {
-          state = 92;
+          state = 94;
           match(TOKEN_SPACE);
         }
 
@@ -178,7 +179,7 @@ class LRCNormalParser extends Parser {
     enterRule(_localctx, 4, RULE_timeSection);
     try {
       enterOuterAlt(_localctx, 1);
-      state = 97;
+      state = 99;
       lines();
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -194,17 +195,17 @@ class LRCNormalParser extends Parser {
     dynamic _localctx = TimedLineContext(context, state);
     enterRule(_localctx, 6, RULE_timedLine);
     try {
-      state = 101;
+      state = 103;
       errorHandler.sync(this);
       switch (interpreter!.adaptivePredict(tokenStream, 8, context)) {
       case 1:
         enterOuterAlt(_localctx, 1);
-        state = 99;
+        state = 101;
         lineLevelTimeLine();
         break;
       case 2:
         enterOuterAlt(_localctx, 2);
-        state = 100;
+        state = 102;
         emptyContentTimeLine();
         break;
       }
@@ -223,13 +224,13 @@ class LRCNormalParser extends Parser {
     enterRule(_localctx, 8, RULE_emptyContentTimeLine);
     try {
       enterOuterAlt(_localctx, 1);
-      state = 103;
-      timeTag();
       state = 105;
+      timeTag();
+      state = 107;
       errorHandler.sync(this);
       switch (interpreter!.adaptivePredict(tokenStream, 9, context)) {
       case 1:
-        state = 104;
+        state = 106;
         match(TOKEN_SPACE);
         break;
       }
@@ -249,51 +250,51 @@ class LRCNormalParser extends Parser {
     int _la;
     try {
       int _alt;
-      state = 122;
+      state = 124;
       errorHandler.sync(this);
       switch (interpreter!.adaptivePredict(tokenStream, 13, context)) {
       case 1:
         enterOuterAlt(_localctx, 1);
-        state = 107;
+        state = 109;
         timeTag();
-        state = 112;
+        state = 114;
         errorHandler.sync(this);
         _alt = 1;
         do {
           switch (_alt) {
           case 1:
-            state = 109;
+            state = 111;
             errorHandler.sync(this);
             _la = tokenStream.LA(1)!;
             if (_la == TOKEN_SPACE) {
-              state = 108;
+              state = 110;
               match(TOKEN_SPACE);
             }
 
-            state = 111;
+            state = 113;
             timeTag();
             break;
           default:
             throw NoViableAltException(this);
           }
-          state = 114;
+          state = 116;
           errorHandler.sync(this);
           _alt = interpreter!.adaptivePredict(tokenStream, 11, context);
         } while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER);
-        state = 117;
+        state = 119;
         errorHandler.sync(this);
         switch (interpreter!.adaptivePredict(tokenStream, 12, context)) {
         case 1:
-          state = 116;
+          state = 118;
           lyrics2();
           break;
         }
         break;
       case 2:
         enterOuterAlt(_localctx, 2);
-        state = 119;
+        state = 121;
         timeTag();
-        state = 120;
+        state = 122;
         lyrics1();
         break;
       }
@@ -313,9 +314,9 @@ class LRCNormalParser extends Parser {
     int _la;
     try {
       enterOuterAlt(_localctx, 1);
-      state = 124;
+      state = 126;
       match(TOKEN_TAG_OPEN);
-      state = 125;
+      state = 127;
       _localctx.min = tokenStream.LT(1);
       _la = tokenStream.LA(1)!;
       if (!(_la == TOKEN_DIGIT || _la == TOKEN_TIME_NUM)) {
@@ -325,9 +326,9 @@ class LRCNormalParser extends Parser {
         errorHandler.reportMatch(this);
         consume();
       }
-      state = 126;
+      state = 128;
       match(TOKEN_COLON);
-      state = 127;
+      state = 129;
       _localctx.sec = tokenStream.LT(1);
       _la = tokenStream.LA(1)!;
       if (!(_la == TOKEN_DIGIT || _la == TOKEN_TIME_NUM)) {
@@ -337,9 +338,9 @@ class LRCNormalParser extends Parser {
         errorHandler.reportMatch(this);
         consume();
       }
-      state = 128;
+      state = 130;
       match(TOKEN_DOT);
-      state = 129;
+      state = 131;
       _localctx.ms = tokenStream.LT(1);
       _la = tokenStream.LA(1)!;
       if (!(_la == TOKEN_DIGIT || _la == TOKEN_TIME_NUM)) {
@@ -349,7 +350,7 @@ class LRCNormalParser extends Parser {
         errorHandler.reportMatch(this);
         consume();
       }
-      state = 130;
+      state = 132;
       match(TOKEN_TAG_CLOSE);
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -366,15 +367,15 @@ class LRCNormalParser extends Parser {
     enterRule(_localctx, 14, RULE_clockFields);
     try {
       enterOuterAlt(_localctx, 1);
-      state = 132;
-      number();
-      state = 133;
-      match(TOKEN_COLON);
       state = 134;
       number();
       state = 135;
-      match(TOKEN_DOT);
+      match(TOKEN_COLON);
       state = 136;
+      number();
+      state = 137;
+      match(TOKEN_DOT);
+      state = 138;
       number();
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -391,7 +392,7 @@ class LRCNormalParser extends Parser {
     enterRule(_localctx, 16, RULE_lyrics1);
     try {
       enterOuterAlt(_localctx, 1);
-      state = 138;
+      state = 140;
       lineText();
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -408,7 +409,7 @@ class LRCNormalParser extends Parser {
     enterRule(_localctx, 18, RULE_lyrics2);
     try {
       enterOuterAlt(_localctx, 1);
-      state = 140;
+      state = 142;
       lineText();
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -425,41 +426,41 @@ class LRCNormalParser extends Parser {
     enterRule(_localctx, 20, RULE_lineText);
     try {
       int _alt;
-      state = 154;
+      state = 156;
       errorHandler.sync(this);
       switch (interpreter!.adaptivePredict(tokenStream, 16, context)) {
       case 1:
         enterOuterAlt(_localctx, 1);
-        state = 142;
+        state = 144;
         extraClosingBracket();
-        state = 146;
+        state = 148;
         errorHandler.sync(this);
         _alt = interpreter!.adaptivePredict(tokenStream, 14, context);
         while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
           if (_alt == 1) {
-            state = 143;
+            state = 145;
             lyrics();
           }
-          state = 148;
+          state = 150;
           errorHandler.sync(this);
           _alt = interpreter!.adaptivePredict(tokenStream, 14, context);
         }
         break;
       case 2:
         enterOuterAlt(_localctx, 2);
-        state = 150;
+        state = 152;
         errorHandler.sync(this);
         _alt = 1;
         do {
           switch (_alt) {
           case 1:
-            state = 149;
+            state = 151;
             lyrics();
             break;
           default:
             throw NoViableAltException(this);
           }
-          state = 152;
+          state = 154;
           errorHandler.sync(this);
           _alt = interpreter!.adaptivePredict(tokenStream, 15, context);
         } while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER);
@@ -480,7 +481,7 @@ class LRCNormalParser extends Parser {
     enterRule(_localctx, 22, RULE_lyrics);
     int _la;
     try {
-      state = 158;
+      state = 160;
       errorHandler.sync(this);
       switch (tokenStream.LA(1)!) {
       case TOKEN_BOM:
@@ -493,7 +494,7 @@ class LRCNormalParser extends Parser {
       case TOKEN_ID_KEY:
       case TOKEN_LYRICS_TEXT:
         enterOuterAlt(_localctx, 1);
-        state = 156;
+        state = 158;
         _la = tokenStream.LA(1)!;
         if (_la <= 0 || (_la == TOKEN_NEWLINE || _la == TOKEN_TAG_OPEN)) {
         errorHandler.recoverInline(this);
@@ -505,7 +506,7 @@ class LRCNormalParser extends Parser {
         break;
       case TOKEN_TAG_OPEN:
         enterOuterAlt(_localctx, 2);
-        state = 157;
+        state = 159;
         annotation();
         break;
       default:
@@ -528,31 +529,31 @@ class LRCNormalParser extends Parser {
     try {
       int _alt;
       enterOuterAlt(_localctx, 1);
-      state = 166;
+      state = 168;
       errorHandler.sync(this);
       _alt = interpreter!.adaptivePredict(tokenStream, 19, context);
       while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
         if (_alt == 1) {
-          state = 161;
+          state = 163;
           errorHandler.sync(this);
           _la = tokenStream.LA(1)!;
           if ((((_la) & ~0x3f) == 0 && ((1 << _la) & 4090) != 0)) {
-            state = 160;
+            state = 162;
             line();
           }
 
-          state = 163;
+          state = 165;
           match(TOKEN_NEWLINE);
         }
-        state = 168;
+        state = 170;
         errorHandler.sync(this);
         _alt = interpreter!.adaptivePredict(tokenStream, 19, context);
       }
-      state = 170;
+      state = 172;
       errorHandler.sync(this);
       _la = tokenStream.LA(1)!;
       if ((((_la) & ~0x3f) == 0 && ((1 << _la) & 4090) != 0)) {
-        state = 169;
+        state = 171;
         line();
       }
 
@@ -572,61 +573,61 @@ class LRCNormalParser extends Parser {
     int _la;
     try {
       int _alt;
-      state = 192;
+      state = 194;
       errorHandler.sync(this);
       switch (interpreter!.adaptivePredict(tokenStream, 26, context)) {
       case 1:
         enterOuterAlt(_localctx, 1);
-        state = 172;
+        state = 174;
         match(TOKEN_SPACE);
         break;
       case 2:
         enterOuterAlt(_localctx, 2);
-        state = 174;
+        state = 176;
         errorHandler.sync(this);
         switch (interpreter!.adaptivePredict(tokenStream, 21, context)) {
         case 1:
-          state = 173;
+          state = 175;
           match(TOKEN_SPACE);
           break;
         }
-        state = 176;
+        state = 178;
         entry();
-        state = 186;
+        state = 188;
         errorHandler.sync(this);
         _alt = interpreter!.adaptivePredict(tokenStream, 24, context);
         while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
           if (_alt == 1) {
-            state = 178;
+            state = 180;
             errorHandler.sync(this);
             _la = tokenStream.LA(1)!;
             if (_la == TOKEN_SPACE) {
-              state = 177;
+              state = 179;
               match(TOKEN_SPACE);
             }
 
-            state = 182;
+            state = 184;
             errorHandler.sync(this);
             switch (interpreter!.adaptivePredict(tokenStream, 23, context)) {
             case 1:
-              state = 180;
+              state = 182;
               mergedLine();
               break;
             case 2:
-              state = 181;
+              state = 183;
               brokenTag();
               break;
             }
           }
-          state = 188;
+          state = 190;
           errorHandler.sync(this);
           _alt = interpreter!.adaptivePredict(tokenStream, 24, context);
         }
-        state = 190;
+        state = 192;
         errorHandler.sync(this);
         _la = tokenStream.LA(1)!;
         if (_la == TOKEN_SPACE) {
-          state = 189;
+          state = 191;
           match(TOKEN_SPACE);
         }
 
@@ -646,27 +647,27 @@ class LRCNormalParser extends Parser {
     dynamic _localctx = EntryContext(context, state);
     enterRule(_localctx, 28, RULE_entry);
     try {
-      state = 198;
+      state = 200;
       errorHandler.sync(this);
       switch (interpreter!.adaptivePredict(tokenStream, 27, context)) {
       case 1:
         enterOuterAlt(_localctx, 1);
-        state = 194;
+        state = 196;
         idLine();
         break;
       case 2:
         enterOuterAlt(_localctx, 2);
-        state = 195;
+        state = 197;
         timedLine();
         break;
       case 3:
         enterOuterAlt(_localctx, 3);
-        state = 196;
+        state = 198;
         brokenTag();
         break;
       case 4:
         enterOuterAlt(_localctx, 4);
-        state = 197;
+        state = 199;
         unexpectedText();
         break;
       }
@@ -685,21 +686,21 @@ class LRCNormalParser extends Parser {
     enterRule(_localctx, 30, RULE_idLine);
     try {
       enterOuterAlt(_localctx, 1);
-      state = 200;
-      match(TOKEN_TAG_OPEN);
-      state = 201;
-      _localctx.key = match(TOKEN_ID_KEY);
       state = 202;
-      match(TOKEN_COLON);
+      match(TOKEN_TAG_OPEN);
       state = 203;
-      idValue();
+      _localctx.key = metadataKey();
       state = 204;
-      match(TOKEN_TAG_CLOSE);
+      match(TOKEN_COLON);
+      state = 205;
+      idValue();
       state = 206;
+      match(TOKEN_TAG_CLOSE);
+      state = 208;
       errorHandler.sync(this);
       switch (interpreter!.adaptivePredict(tokenStream, 28, context)) {
       case 1:
-        state = 205;
+        state = 207;
         extraClosingBracket();
         break;
       }
@@ -720,16 +721,16 @@ class LRCNormalParser extends Parser {
     try {
       int _alt;
       enterOuterAlt(_localctx, 1);
-      state = 213;
+      state = 215;
       errorHandler.sync(this);
       _alt = interpreter!.adaptivePredict(tokenStream, 30, context);
       while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
         if (_alt == 1) {
-          state = 211;
+          state = 213;
           errorHandler.sync(this);
           switch (interpreter!.adaptivePredict(tokenStream, 29, context)) {
           case 1:
-            state = 208;
+            state = 210;
             _la = tokenStream.LA(1)!;
             if (_la <= 0 || ((((_la) & ~0x3f) == 0 && ((1 << _la) & 52) != 0))) {
             errorHandler.recoverInline(this);
@@ -740,16 +741,16 @@ class LRCNormalParser extends Parser {
             }
             break;
           case 2:
-            state = 209;
+            state = 211;
             annotation();
             break;
           case 3:
-            state = 210;
+            state = 212;
             numericAnnotation();
             break;
           }
         }
-        state = 215;
+        state = 217;
         errorHandler.sync(this);
         _alt = interpreter!.adaptivePredict(tokenStream, 30, context);
       }
@@ -768,11 +769,11 @@ class LRCNormalParser extends Parser {
     enterRule(_localctx, 34, RULE_numericAnnotation);
     try {
       enterOuterAlt(_localctx, 1);
-      state = 216;
-      match(TOKEN_TAG_OPEN);
-      state = 217;
-      number();
       state = 218;
+      match(TOKEN_TAG_OPEN);
+      state = 219;
+      number();
+      state = 220;
       match(TOKEN_TAG_CLOSE);
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -790,7 +791,7 @@ class LRCNormalParser extends Parser {
     int _la;
     try {
       enterOuterAlt(_localctx, 1);
-      state = 220;
+      state = 222;
       _la = tokenStream.LA(1)!;
       if (!(_la == TOKEN_DIGIT || _la == TOKEN_TIME_NUM)) {
       errorHandler.recoverInline(this);
@@ -809,15 +810,41 @@ class LRCNormalParser extends Parser {
     return _localctx;
   }
 
-  AnnotationContext annotation() {
-    dynamic _localctx = AnnotationContext(context, state);
-    enterRule(_localctx, 38, RULE_annotation);
+  MetadataKeyContext metadataKey() {
+    dynamic _localctx = MetadataKeyContext(context, state);
+    enterRule(_localctx, 38, RULE_metadataKey);
     int _la;
     try {
       enterOuterAlt(_localctx, 1);
-      state = 222;
+      state = 225;
+      errorHandler.sync(this);
+      _la = tokenStream.LA(1)!;
+      if (_la == TOKEN_DIGIT || _la == TOKEN_TIME_NUM) {
+        state = 224;
+        number();
+      }
+
+      state = 227;
+      match(TOKEN_ID_KEY);
+    } on RecognitionException catch (re) {
+      _localctx.exception = re;
+      errorHandler.reportError(this, re);
+      errorHandler.recover(this, re);
+    } finally {
+      exitRule();
+    }
+    return _localctx;
+  }
+
+  AnnotationContext annotation() {
+    dynamic _localctx = AnnotationContext(context, state);
+    enterRule(_localctx, 40, RULE_annotation);
+    int _la;
+    try {
+      enterOuterAlt(_localctx, 1);
+      state = 229;
       match(TOKEN_TAG_OPEN);
-      state = 223;
+      state = 230;
       _la = tokenStream.LA(1)!;
       if (!(_la == TOKEN_ID_KEY || _la == TOKEN_LYRICS_TEXT)) {
       errorHandler.recoverInline(this);
@@ -826,11 +853,11 @@ class LRCNormalParser extends Parser {
         errorHandler.reportMatch(this);
         consume();
       }
-      state = 227;
+      state = 234;
       errorHandler.sync(this);
       _la = tokenStream.LA(1)!;
       while ((((_la) & ~0x3f) == 0 && ((1 << _la) & 3978) != 0)) {
-        state = 224;
+        state = 231;
         _la = tokenStream.LA(1)!;
         if (_la <= 0 || ((((_la) & ~0x3f) == 0 && ((1 << _la) & 116) != 0))) {
         errorHandler.recoverInline(this);
@@ -839,11 +866,11 @@ class LRCNormalParser extends Parser {
           errorHandler.reportMatch(this);
           consume();
         }
-        state = 229;
+        state = 236;
         errorHandler.sync(this);
         _la = tokenStream.LA(1)!;
       }
-      state = 230;
+      state = 237;
       match(TOKEN_TAG_CLOSE);
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -857,19 +884,19 @@ class LRCNormalParser extends Parser {
 
   MergedLineContext mergedLine() {
     dynamic _localctx = MergedLineContext(context, state);
-    enterRule(_localctx, 40, RULE_mergedLine);
+    enterRule(_localctx, 42, RULE_mergedLine);
     try {
-      state = 234;
+      state = 241;
       errorHandler.sync(this);
-      switch (interpreter!.adaptivePredict(tokenStream, 32, context)) {
+      switch (interpreter!.adaptivePredict(tokenStream, 33, context)) {
       case 1:
         enterOuterAlt(_localctx, 1);
-        state = 232;
+        state = 239;
         idLine();
         break;
       case 2:
         enterOuterAlt(_localctx, 2);
-        state = 233;
+        state = 240;
         timedLine();
         break;
       }
@@ -885,25 +912,25 @@ class LRCNormalParser extends Parser {
 
   ExtraClosingBracketContext extraClosingBracket() {
     dynamic _localctx = ExtraClosingBracketContext(context, state);
-    enterRule(_localctx, 42, RULE_extraClosingBracket);
+    enterRule(_localctx, 44, RULE_extraClosingBracket);
     try {
       int _alt;
       enterOuterAlt(_localctx, 1);
-      state = 237;
+      state = 244;
       errorHandler.sync(this);
       _alt = 1;
       do {
         switch (_alt) {
         case 1:
-          state = 236;
+          state = 243;
           match(TOKEN_TAG_CLOSE);
           break;
         default:
           throw NoViableAltException(this);
         }
-        state = 239;
+        state = 246;
         errorHandler.sync(this);
-        _alt = interpreter!.adaptivePredict(tokenStream, 33, context);
+        _alt = interpreter!.adaptivePredict(tokenStream, 34, context);
       } while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER);
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -917,19 +944,19 @@ class LRCNormalParser extends Parser {
 
   BrokenTagContext brokenTag() {
     dynamic _localctx = BrokenTagContext(context, state);
-    enterRule(_localctx, 44, RULE_brokenTag);
+    enterRule(_localctx, 46, RULE_brokenTag);
     try {
-      state = 243;
+      state = 250;
       errorHandler.sync(this);
-      switch (interpreter!.adaptivePredict(tokenStream, 34, context)) {
+      switch (interpreter!.adaptivePredict(tokenStream, 35, context)) {
       case 1:
         enterOuterAlt(_localctx, 1);
-        state = 241;
+        state = 248;
         missingClosingBracket();
         break;
       case 2:
         enterOuterAlt(_localctx, 2);
-        state = 242;
+        state = 249;
         incompleteTag();
         break;
       }
@@ -945,29 +972,26 @@ class LRCNormalParser extends Parser {
 
   MissingClosingBracketContext missingClosingBracket() {
     dynamic _localctx = MissingClosingBracketContext(context, state);
-    enterRule(_localctx, 46, RULE_missingClosingBracket);
+    enterRule(_localctx, 48, RULE_missingClosingBracket);
     try {
       enterOuterAlt(_localctx, 1);
-      state = 245;
+      state = 252;
       match(TOKEN_TAG_OPEN);
-      state = 249;
+      state = 257;
       errorHandler.sync(this);
-      switch (tokenStream.LA(1)!) {
-      case TOKEN_ID_KEY:
-        state = 246;
-        match(TOKEN_ID_KEY);
-        state = 247;
+      switch (interpreter!.adaptivePredict(tokenStream, 36, context)) {
+      case 1:
+        state = 253;
+        metadataKey();
+        state = 254;
         match(TOKEN_COLON);
         break;
-      case TOKEN_DIGIT:
-      case TOKEN_TIME_NUM:
-        state = 248;
+      case 2:
+        state = 256;
         clockFields();
         break;
-      default:
-        throw NoViableAltException(this);
       }
-      state = 251;
+      state = 259;
       idValue();
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -981,19 +1005,19 @@ class LRCNormalParser extends Parser {
 
   IncompleteTagContext incompleteTag() {
     dynamic _localctx = IncompleteTagContext(context, state);
-    enterRule(_localctx, 48, RULE_incompleteTag);
+    enterRule(_localctx, 50, RULE_incompleteTag);
     int _la;
     try {
       int _alt;
       enterOuterAlt(_localctx, 1);
-      state = 253;
+      state = 261;
       match(TOKEN_TAG_OPEN);
-      state = 257;
+      state = 265;
       errorHandler.sync(this);
-      _alt = interpreter!.adaptivePredict(tokenStream, 36, context);
+      _alt = interpreter!.adaptivePredict(tokenStream, 37, context);
       while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
         if (_alt == 1) {
-          state = 254;
+          state = 262;
           _la = tokenStream.LA(1)!;
           if (_la <= 0 || (_la == TOKEN_NEWLINE || _la == TOKEN_TAG_OPEN)) {
           errorHandler.recoverInline(this);
@@ -1003,9 +1027,9 @@ class LRCNormalParser extends Parser {
             consume();
           }
         }
-        state = 259;
+        state = 267;
         errorHandler.sync(this);
-        _alt = interpreter!.adaptivePredict(tokenStream, 36, context);
+        _alt = interpreter!.adaptivePredict(tokenStream, 37, context);
       }
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -1019,18 +1043,18 @@ class LRCNormalParser extends Parser {
 
   UnexpectedTextContext unexpectedText() {
     dynamic _localctx = UnexpectedTextContext(context, state);
-    enterRule(_localctx, 50, RULE_unexpectedText);
+    enterRule(_localctx, 52, RULE_unexpectedText);
     int _la;
     try {
       int _alt;
       enterOuterAlt(_localctx, 1);
-      state = 261;
+      state = 269;
       errorHandler.sync(this);
       _alt = 1;
       do {
         switch (_alt) {
         case 1:
-          state = 260;
+          state = 268;
           _la = tokenStream.LA(1)!;
           if (_la <= 0 || (_la == TOKEN_NEWLINE || _la == TOKEN_TAG_OPEN)) {
           errorHandler.recoverInline(this);
@@ -1043,9 +1067,9 @@ class LRCNormalParser extends Parser {
         default:
           throw NoViableAltException(this);
         }
-        state = 263;
+        state = 271;
         errorHandler.sync(this);
-        _alt = interpreter!.adaptivePredict(tokenStream, 37, context);
+        _alt = interpreter!.adaptivePredict(tokenStream, 38, context);
       } while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER);
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -1059,12 +1083,12 @@ class LRCNormalParser extends Parser {
 
   DocumentContext document() {
     dynamic _localctx = DocumentContext(context, state);
-    enterRule(_localctx, 52, RULE_document);
+    enterRule(_localctx, 54, RULE_document);
     try {
       enterOuterAlt(_localctx, 1);
-      state = 265;
+      state = 273;
       lines();
-      state = 266;
+      state = 274;
       match(TOKEN_EOF);
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -1078,31 +1102,31 @@ class LRCNormalParser extends Parser {
 
   MetadataDocumentContext metadataDocument() {
     dynamic _localctx = MetadataDocumentContext(context, state);
-    enterRule(_localctx, 54, RULE_metadataDocument);
+    enterRule(_localctx, 56, RULE_metadataDocument);
     int _la;
     try {
       enterOuterAlt(_localctx, 1);
-      state = 274;
+      state = 282;
       errorHandler.sync(this);
       _la = tokenStream.LA(1)!;
       while ((((_la) & ~0x3f) == 0 && ((1 << _la) & 4094) != 0)) {
-        state = 272;
+        state = 280;
         errorHandler.sync(this);
-        switch (interpreter!.adaptivePredict(tokenStream, 38, context)) {
+        switch (interpreter!.adaptivePredict(tokenStream, 39, context)) {
         case 1:
-          state = 268;
+          state = 276;
           idLine();
           break;
         case 2:
-          state = 269;
+          state = 277;
           skippedClock();
           break;
         case 3:
-          state = 270;
+          state = 278;
           brokenTag();
           break;
         case 4:
-          state = 271;
+          state = 279;
           _la = tokenStream.LA(1)!;
           if (_la <= 0 || (_la == TOKEN_TAG_OPEN)) {
           errorHandler.recoverInline(this);
@@ -1113,11 +1137,11 @@ class LRCNormalParser extends Parser {
           }
           break;
         }
-        state = 276;
+        state = 284;
         errorHandler.sync(this);
         _la = tokenStream.LA(1)!;
       }
-      state = 277;
+      state = 285;
       match(TOKEN_EOF);
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -1131,31 +1155,31 @@ class LRCNormalParser extends Parser {
 
   LyricsDocumentContext lyricsDocument() {
     dynamic _localctx = LyricsDocumentContext(context, state);
-    enterRule(_localctx, 56, RULE_lyricsDocument);
+    enterRule(_localctx, 58, RULE_lyricsDocument);
     int _la;
     try {
       enterOuterAlt(_localctx, 1);
-      state = 285;
+      state = 293;
       errorHandler.sync(this);
       _la = tokenStream.LA(1)!;
       while ((((_la) & ~0x3f) == 0 && ((1 << _la) & 4094) != 0)) {
-        state = 283;
+        state = 291;
         errorHandler.sync(this);
-        switch (interpreter!.adaptivePredict(tokenStream, 40, context)) {
+        switch (interpreter!.adaptivePredict(tokenStream, 41, context)) {
         case 1:
-          state = 279;
+          state = 287;
           timedLine();
           break;
         case 2:
-          state = 280;
+          state = 288;
           skippedId();
           break;
         case 3:
-          state = 281;
+          state = 289;
           brokenTag();
           break;
         case 4:
-          state = 282;
+          state = 290;
           _la = tokenStream.LA(1)!;
           if (_la <= 0 || (_la == TOKEN_TAG_OPEN)) {
           errorHandler.recoverInline(this);
@@ -1166,11 +1190,11 @@ class LRCNormalParser extends Parser {
           }
           break;
         }
-        state = 287;
+        state = 295;
         errorHandler.sync(this);
         _la = tokenStream.LA(1)!;
       }
-      state = 288;
+      state = 296;
       match(TOKEN_EOF);
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -1184,21 +1208,21 @@ class LRCNormalParser extends Parser {
 
   SkippedClockContext skippedClock() {
     dynamic _localctx = SkippedClockContext(context, state);
-    enterRule(_localctx, 58, RULE_skippedClock);
+    enterRule(_localctx, 60, RULE_skippedClock);
     int _la;
     try {
       int _alt;
       enterOuterAlt(_localctx, 1);
-      state = 290;
+      state = 298;
       match(TOKEN_TAG_OPEN);
-      state = 291;
+      state = 299;
       number();
-      state = 295;
+      state = 303;
       errorHandler.sync(this);
-      _alt = interpreter!.adaptivePredict(tokenStream, 42, context);
+      _alt = interpreter!.adaptivePredict(tokenStream, 43, context);
       while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
         if (_alt == 1) {
-          state = 292;
+          state = 300;
           _la = tokenStream.LA(1)!;
           if (_la <= 0 || (_la == TOKEN_NEWLINE || _la == TOKEN_TAG_OPEN)) {
           errorHandler.recoverInline(this);
@@ -1208,9 +1232,9 @@ class LRCNormalParser extends Parser {
             consume();
           }
         }
-        state = 297;
+        state = 305;
         errorHandler.sync(this);
-        _alt = interpreter!.adaptivePredict(tokenStream, 42, context);
+        _alt = interpreter!.adaptivePredict(tokenStream, 43, context);
       }
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -1224,27 +1248,27 @@ class LRCNormalParser extends Parser {
 
   SkippedIdContext skippedId() {
     dynamic _localctx = SkippedIdContext(context, state);
-    enterRule(_localctx, 60, RULE_skippedId);
+    enterRule(_localctx, 62, RULE_skippedId);
     int _la;
     try {
       int _alt;
       enterOuterAlt(_localctx, 1);
-      state = 298;
-      match(TOKEN_TAG_OPEN);
-      state = 299;
-      match(TOKEN_ID_KEY);
-      state = 300;
-      match(TOKEN_COLON);
       state = 306;
+      match(TOKEN_TAG_OPEN);
+      state = 307;
+      metadataKey();
+      state = 308;
+      match(TOKEN_COLON);
+      state = 314;
       errorHandler.sync(this);
-      _alt = interpreter!.adaptivePredict(tokenStream, 44, context);
+      _alt = interpreter!.adaptivePredict(tokenStream, 45, context);
       while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
         if (_alt == 1) {
-          state = 304;
+          state = 312;
           errorHandler.sync(this);
-          switch (interpreter!.adaptivePredict(tokenStream, 43, context)) {
+          switch (interpreter!.adaptivePredict(tokenStream, 44, context)) {
           case 1:
-            state = 301;
+            state = 309;
             _la = tokenStream.LA(1)!;
             if (_la <= 0 || ((((_la) & ~0x3f) == 0 && ((1 << _la) & 52) != 0))) {
             errorHandler.recoverInline(this);
@@ -1255,30 +1279,30 @@ class LRCNormalParser extends Parser {
             }
             break;
           case 2:
-            state = 302;
+            state = 310;
             annotation();
             break;
           case 3:
-            state = 303;
+            state = 311;
             numericAnnotation();
             break;
           }
         }
-        state = 308;
-        errorHandler.sync(this);
-        _alt = interpreter!.adaptivePredict(tokenStream, 44, context);
-      }
-      state = 312;
-      errorHandler.sync(this);
-      _alt = interpreter!.adaptivePredict(tokenStream, 45, context);
-      while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
-        if (_alt == 1) {
-          state = 309;
-          match(TOKEN_TAG_CLOSE);
-        }
-        state = 314;
+        state = 316;
         errorHandler.sync(this);
         _alt = interpreter!.adaptivePredict(tokenStream, 45, context);
+      }
+      state = 320;
+      errorHandler.sync(this);
+      _alt = interpreter!.adaptivePredict(tokenStream, 46, context);
+      while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
+        if (_alt == 1) {
+          state = 317;
+          match(TOKEN_TAG_CLOSE);
+        }
+        state = 322;
+        errorHandler.sync(this);
+        _alt = interpreter!.adaptivePredict(tokenStream, 46, context);
       }
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -1291,118 +1315,120 @@ class LRCNormalParser extends Parser {
   }
 
   static const List<int> _serializedATN = [
-      4,1,11,316,2,0,7,0,2,1,7,1,2,2,7,2,2,3,7,3,2,4,7,4,2,5,7,5,2,6,7,6,
+      4,1,11,324,2,0,7,0,2,1,7,1,2,2,7,2,2,3,7,3,2,4,7,4,2,5,7,5,2,6,7,6,
       2,7,7,7,2,8,7,8,2,9,7,9,2,10,7,10,2,11,7,11,2,12,7,12,2,13,7,13,2,
       14,7,14,2,15,7,15,2,16,7,16,2,17,7,17,2,18,7,18,2,19,7,19,2,20,7,20,
       2,21,7,21,2,22,7,22,2,23,7,23,2,24,7,24,2,25,7,25,2,26,7,26,2,27,7,
-      27,2,28,7,28,2,29,7,29,2,30,7,30,1,0,1,0,1,0,1,1,5,1,67,8,1,10,1,12,
-      1,70,9,1,1,1,3,1,73,8,1,1,1,1,1,3,1,77,8,1,1,1,4,1,80,8,1,11,1,12,
-      1,81,5,1,84,8,1,10,1,12,1,87,9,1,1,1,3,1,90,8,1,1,1,1,1,3,1,94,8,1,
-      3,1,96,8,1,1,2,1,2,1,3,1,3,3,3,102,8,3,1,4,1,4,3,4,106,8,4,1,5,1,5,
-      3,5,110,8,5,1,5,4,5,113,8,5,11,5,12,5,114,1,5,3,5,118,8,5,1,5,1,5,
-      1,5,3,5,123,8,5,1,6,1,6,1,6,1,6,1,6,1,6,1,6,1,6,1,7,1,7,1,7,1,7,1,
-      7,1,7,1,8,1,8,1,9,1,9,1,10,1,10,5,10,145,8,10,10,10,12,10,148,9,10,
-      1,10,4,10,151,8,10,11,10,12,10,152,3,10,155,8,10,1,11,1,11,3,11,159,
-      8,11,1,12,3,12,162,8,12,1,12,5,12,165,8,12,10,12,12,12,168,9,12,1,
-      12,3,12,171,8,12,1,13,1,13,3,13,175,8,13,1,13,1,13,3,13,179,8,13,1,
-      13,1,13,3,13,183,8,13,5,13,185,8,13,10,13,12,13,188,9,13,1,13,3,13,
-      191,8,13,3,13,193,8,13,1,14,1,14,1,14,1,14,3,14,199,8,14,1,15,1,15,
-      1,15,1,15,1,15,1,15,3,15,207,8,15,1,16,1,16,1,16,5,16,212,8,16,10,
-      16,12,16,215,9,16,1,17,1,17,1,17,1,17,1,18,1,18,1,19,1,19,1,19,5,19,
-      226,8,19,10,19,12,19,229,9,19,1,19,1,19,1,20,1,20,3,20,235,8,20,1,
-      21,4,21,238,8,21,11,21,12,21,239,1,22,1,22,3,22,244,8,22,1,23,1,23,
-      1,23,1,23,3,23,250,8,23,1,23,1,23,1,24,1,24,5,24,256,8,24,10,24,12,
-      24,259,9,24,1,25,4,25,262,8,25,11,25,12,25,263,1,26,1,26,1,26,1,27,
-      1,27,1,27,1,27,5,27,273,8,27,10,27,12,27,276,9,27,1,27,1,27,1,28,1,
-      28,1,28,1,28,5,28,284,8,28,10,28,12,28,287,9,28,1,28,1,28,1,29,1,29,
-      1,29,5,29,294,8,29,10,29,12,29,297,9,29,1,30,1,30,1,30,1,30,1,30,1,
-      30,5,30,305,8,30,10,30,12,30,308,9,30,1,30,5,30,311,8,30,10,30,12,
-      30,314,9,30,1,30,0,0,31,0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,
-      32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,0,6,1,0,8,9,2,0,2,2,4,
-      4,2,0,2,2,4,5,1,0,10,11,2,0,2,2,4,6,1,0,4,4,338,0,62,1,0,0,0,2,68,
-      1,0,0,0,4,97,1,0,0,0,6,101,1,0,0,0,8,103,1,0,0,0,10,122,1,0,0,0,12,
-      124,1,0,0,0,14,132,1,0,0,0,16,138,1,0,0,0,18,140,1,0,0,0,20,154,1,
-      0,0,0,22,158,1,0,0,0,24,166,1,0,0,0,26,192,1,0,0,0,28,198,1,0,0,0,
-      30,200,1,0,0,0,32,213,1,0,0,0,34,216,1,0,0,0,36,220,1,0,0,0,38,222,
-      1,0,0,0,40,234,1,0,0,0,42,237,1,0,0,0,44,243,1,0,0,0,46,245,1,0,0,
-      0,48,253,1,0,0,0,50,261,1,0,0,0,52,265,1,0,0,0,54,274,1,0,0,0,56,285,
-      1,0,0,0,58,290,1,0,0,0,60,298,1,0,0,0,62,63,3,24,12,0,63,64,5,0,0,
-      1,64,1,1,0,0,0,65,67,5,2,0,0,66,65,1,0,0,0,67,70,1,0,0,0,68,66,1,0,
-      0,0,68,69,1,0,0,0,69,85,1,0,0,0,70,68,1,0,0,0,71,73,5,3,0,0,72,71,
-      1,0,0,0,72,73,1,0,0,0,73,74,1,0,0,0,74,76,3,30,15,0,75,77,5,3,0,0,
-      76,75,1,0,0,0,76,77,1,0,0,0,77,79,1,0,0,0,78,80,5,2,0,0,79,78,1,0,
-      0,0,80,81,1,0,0,0,81,79,1,0,0,0,81,82,1,0,0,0,82,84,1,0,0,0,83,72,
-      1,0,0,0,84,87,1,0,0,0,85,83,1,0,0,0,85,86,1,0,0,0,86,95,1,0,0,0,87,
-      85,1,0,0,0,88,90,5,3,0,0,89,88,1,0,0,0,89,90,1,0,0,0,90,91,1,0,0,0,
-      91,93,3,30,15,0,92,94,5,3,0,0,93,92,1,0,0,0,93,94,1,0,0,0,94,96,1,
-      0,0,0,95,89,1,0,0,0,95,96,1,0,0,0,96,3,1,0,0,0,97,98,3,24,12,0,98,
-      5,1,0,0,0,99,102,3,10,5,0,100,102,3,8,4,0,101,99,1,0,0,0,101,100,1,
-      0,0,0,102,7,1,0,0,0,103,105,3,12,6,0,104,106,5,3,0,0,105,104,1,0,0,
-      0,105,106,1,0,0,0,106,9,1,0,0,0,107,112,3,12,6,0,108,110,5,3,0,0,109,
-      108,1,0,0,0,109,110,1,0,0,0,110,111,1,0,0,0,111,113,3,12,6,0,112,109,
-      1,0,0,0,113,114,1,0,0,0,114,112,1,0,0,0,114,115,1,0,0,0,115,117,1,
-      0,0,0,116,118,3,18,9,0,117,116,1,0,0,0,117,118,1,0,0,0,118,123,1,0,
-      0,0,119,120,3,12,6,0,120,121,3,16,8,0,121,123,1,0,0,0,122,107,1,0,
-      0,0,122,119,1,0,0,0,123,11,1,0,0,0,124,125,5,4,0,0,125,126,7,0,0,0,
-      126,127,5,6,0,0,127,128,7,0,0,0,128,129,5,7,0,0,129,130,7,0,0,0,130,
-      131,5,5,0,0,131,13,1,0,0,0,132,133,3,36,18,0,133,134,5,6,0,0,134,135,
-      3,36,18,0,135,136,5,7,0,0,136,137,3,36,18,0,137,15,1,0,0,0,138,139,
-      3,20,10,0,139,17,1,0,0,0,140,141,3,20,10,0,141,19,1,0,0,0,142,146,
-      3,42,21,0,143,145,3,22,11,0,144,143,1,0,0,0,145,148,1,0,0,0,146,144,
-      1,0,0,0,146,147,1,0,0,0,147,155,1,0,0,0,148,146,1,0,0,0,149,151,3,
-      22,11,0,150,149,1,0,0,0,151,152,1,0,0,0,152,150,1,0,0,0,152,153,1,
-      0,0,0,153,155,1,0,0,0,154,142,1,0,0,0,154,150,1,0,0,0,155,21,1,0,0,
-      0,156,159,8,1,0,0,157,159,3,38,19,0,158,156,1,0,0,0,158,157,1,0,0,
-      0,159,23,1,0,0,0,160,162,3,26,13,0,161,160,1,0,0,0,161,162,1,0,0,0,
-      162,163,1,0,0,0,163,165,5,2,0,0,164,161,1,0,0,0,165,168,1,0,0,0,166,
-      164,1,0,0,0,166,167,1,0,0,0,167,170,1,0,0,0,168,166,1,0,0,0,169,171,
-      3,26,13,0,170,169,1,0,0,0,170,171,1,0,0,0,171,25,1,0,0,0,172,193,5,
-      3,0,0,173,175,5,3,0,0,174,173,1,0,0,0,174,175,1,0,0,0,175,176,1,0,
-      0,0,176,186,3,28,14,0,177,179,5,3,0,0,178,177,1,0,0,0,178,179,1,0,
-      0,0,179,182,1,0,0,0,180,183,3,40,20,0,181,183,3,44,22,0,182,180,1,
-      0,0,0,182,181,1,0,0,0,183,185,1,0,0,0,184,178,1,0,0,0,185,188,1,0,
-      0,0,186,184,1,0,0,0,186,187,1,0,0,0,187,190,1,0,0,0,188,186,1,0,0,
-      0,189,191,5,3,0,0,190,189,1,0,0,0,190,191,1,0,0,0,191,193,1,0,0,0,
-      192,172,1,0,0,0,192,174,1,0,0,0,193,27,1,0,0,0,194,199,3,30,15,0,195,
-      199,3,6,3,0,196,199,3,44,22,0,197,199,3,50,25,0,198,194,1,0,0,0,198,
-      195,1,0,0,0,198,196,1,0,0,0,198,197,1,0,0,0,199,29,1,0,0,0,200,201,
-      5,4,0,0,201,202,5,10,0,0,202,203,5,6,0,0,203,204,3,32,16,0,204,206,
-      5,5,0,0,205,207,3,42,21,0,206,205,1,0,0,0,206,207,1,0,0,0,207,31,1,
-      0,0,0,208,212,8,2,0,0,209,212,3,38,19,0,210,212,3,34,17,0,211,208,
-      1,0,0,0,211,209,1,0,0,0,211,210,1,0,0,0,212,215,1,0,0,0,213,211,1,
-      0,0,0,213,214,1,0,0,0,214,33,1,0,0,0,215,213,1,0,0,0,216,217,5,4,0,
-      0,217,218,3,36,18,0,218,219,5,5,0,0,219,35,1,0,0,0,220,221,7,0,0,0,
-      221,37,1,0,0,0,222,223,5,4,0,0,223,227,7,3,0,0,224,226,8,4,0,0,225,
-      224,1,0,0,0,226,229,1,0,0,0,227,225,1,0,0,0,227,228,1,0,0,0,228,230,
-      1,0,0,0,229,227,1,0,0,0,230,231,5,5,0,0,231,39,1,0,0,0,232,235,3,30,
-      15,0,233,235,3,6,3,0,234,232,1,0,0,0,234,233,1,0,0,0,235,41,1,0,0,
-      0,236,238,5,5,0,0,237,236,1,0,0,0,238,239,1,0,0,0,239,237,1,0,0,0,
-      239,240,1,0,0,0,240,43,1,0,0,0,241,244,3,46,23,0,242,244,3,48,24,0,
-      243,241,1,0,0,0,243,242,1,0,0,0,244,45,1,0,0,0,245,249,5,4,0,0,246,
-      247,5,10,0,0,247,250,5,6,0,0,248,250,3,14,7,0,249,246,1,0,0,0,249,
-      248,1,0,0,0,250,251,1,0,0,0,251,252,3,32,16,0,252,47,1,0,0,0,253,257,
-      5,4,0,0,254,256,8,1,0,0,255,254,1,0,0,0,256,259,1,0,0,0,257,255,1,
-      0,0,0,257,258,1,0,0,0,258,49,1,0,0,0,259,257,1,0,0,0,260,262,8,1,0,
-      0,261,260,1,0,0,0,262,263,1,0,0,0,263,261,1,0,0,0,263,264,1,0,0,0,
-      264,51,1,0,0,0,265,266,3,24,12,0,266,267,5,0,0,1,267,53,1,0,0,0,268,
-      273,3,30,15,0,269,273,3,58,29,0,270,273,3,44,22,0,271,273,8,5,0,0,
-      272,268,1,0,0,0,272,269,1,0,0,0,272,270,1,0,0,0,272,271,1,0,0,0,273,
-      276,1,0,0,0,274,272,1,0,0,0,274,275,1,0,0,0,275,277,1,0,0,0,276,274,
-      1,0,0,0,277,278,5,0,0,1,278,55,1,0,0,0,279,284,3,6,3,0,280,284,3,60,
-      30,0,281,284,3,44,22,0,282,284,8,5,0,0,283,279,1,0,0,0,283,280,1,0,
-      0,0,283,281,1,0,0,0,283,282,1,0,0,0,284,287,1,0,0,0,285,283,1,0,0,
-      0,285,286,1,0,0,0,286,288,1,0,0,0,287,285,1,0,0,0,288,289,5,0,0,1,
-      289,57,1,0,0,0,290,291,5,4,0,0,291,295,3,36,18,0,292,294,8,1,0,0,293,
-      292,1,0,0,0,294,297,1,0,0,0,295,293,1,0,0,0,295,296,1,0,0,0,296,59,
-      1,0,0,0,297,295,1,0,0,0,298,299,5,4,0,0,299,300,5,10,0,0,300,306,5,
-      6,0,0,301,305,8,2,0,0,302,305,3,38,19,0,303,305,3,34,17,0,304,301,
-      1,0,0,0,304,302,1,0,0,0,304,303,1,0,0,0,305,308,1,0,0,0,306,304,1,
-      0,0,0,306,307,1,0,0,0,307,312,1,0,0,0,308,306,1,0,0,0,309,311,5,5,
-      0,0,310,309,1,0,0,0,311,314,1,0,0,0,312,310,1,0,0,0,312,313,1,0,0,
-      0,313,61,1,0,0,0,314,312,1,0,0,0,46,68,72,76,81,85,89,93,95,101,105,
-      109,114,117,122,146,152,154,158,161,166,170,174,178,182,186,190,192,
-      198,206,211,213,227,234,239,243,249,257,263,272,274,283,285,295,304,
-      306,312
+      27,2,28,7,28,2,29,7,29,2,30,7,30,2,31,7,31,1,0,1,0,1,0,1,1,5,1,69,
+      8,1,10,1,12,1,72,9,1,1,1,3,1,75,8,1,1,1,1,1,3,1,79,8,1,1,1,4,1,82,
+      8,1,11,1,12,1,83,5,1,86,8,1,10,1,12,1,89,9,1,1,1,3,1,92,8,1,1,1,1,
+      1,3,1,96,8,1,3,1,98,8,1,1,2,1,2,1,3,1,3,3,3,104,8,3,1,4,1,4,3,4,108,
+      8,4,1,5,1,5,3,5,112,8,5,1,5,4,5,115,8,5,11,5,12,5,116,1,5,3,5,120,
+      8,5,1,5,1,5,1,5,3,5,125,8,5,1,6,1,6,1,6,1,6,1,6,1,6,1,6,1,6,1,7,1,
+      7,1,7,1,7,1,7,1,7,1,8,1,8,1,9,1,9,1,10,1,10,5,10,147,8,10,10,10,12,
+      10,150,9,10,1,10,4,10,153,8,10,11,10,12,10,154,3,10,157,8,10,1,11,
+      1,11,3,11,161,8,11,1,12,3,12,164,8,12,1,12,5,12,167,8,12,10,12,12,
+      12,170,9,12,1,12,3,12,173,8,12,1,13,1,13,3,13,177,8,13,1,13,1,13,3,
+      13,181,8,13,1,13,1,13,3,13,185,8,13,5,13,187,8,13,10,13,12,13,190,
+      9,13,1,13,3,13,193,8,13,3,13,195,8,13,1,14,1,14,1,14,1,14,3,14,201,
+      8,14,1,15,1,15,1,15,1,15,1,15,1,15,3,15,209,8,15,1,16,1,16,1,16,5,
+      16,214,8,16,10,16,12,16,217,9,16,1,17,1,17,1,17,1,17,1,18,1,18,1,19,
+      3,19,226,8,19,1,19,1,19,1,20,1,20,1,20,5,20,233,8,20,10,20,12,20,236,
+      9,20,1,20,1,20,1,21,1,21,3,21,242,8,21,1,22,4,22,245,8,22,11,22,12,
+      22,246,1,23,1,23,3,23,251,8,23,1,24,1,24,1,24,1,24,1,24,3,24,258,8,
+      24,1,24,1,24,1,25,1,25,5,25,264,8,25,10,25,12,25,267,9,25,1,26,4,26,
+      270,8,26,11,26,12,26,271,1,27,1,27,1,27,1,28,1,28,1,28,1,28,5,28,281,
+      8,28,10,28,12,28,284,9,28,1,28,1,28,1,29,1,29,1,29,1,29,5,29,292,8,
+      29,10,29,12,29,295,9,29,1,29,1,29,1,30,1,30,1,30,5,30,302,8,30,10,
+      30,12,30,305,9,30,1,31,1,31,1,31,1,31,1,31,1,31,5,31,313,8,31,10,31,
+      12,31,316,9,31,1,31,5,31,319,8,31,10,31,12,31,322,9,31,1,31,0,0,32,
+      0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46,
+      48,50,52,54,56,58,60,62,0,6,1,0,8,9,2,0,2,2,4,4,2,0,2,2,4,5,1,0,10,
+      11,2,0,2,2,4,6,1,0,4,4,346,0,64,1,0,0,0,2,70,1,0,0,0,4,99,1,0,0,0,
+      6,103,1,0,0,0,8,105,1,0,0,0,10,124,1,0,0,0,12,126,1,0,0,0,14,134,1,
+      0,0,0,16,140,1,0,0,0,18,142,1,0,0,0,20,156,1,0,0,0,22,160,1,0,0,0,
+      24,168,1,0,0,0,26,194,1,0,0,0,28,200,1,0,0,0,30,202,1,0,0,0,32,215,
+      1,0,0,0,34,218,1,0,0,0,36,222,1,0,0,0,38,225,1,0,0,0,40,229,1,0,0,
+      0,42,241,1,0,0,0,44,244,1,0,0,0,46,250,1,0,0,0,48,252,1,0,0,0,50,261,
+      1,0,0,0,52,269,1,0,0,0,54,273,1,0,0,0,56,282,1,0,0,0,58,293,1,0,0,
+      0,60,298,1,0,0,0,62,306,1,0,0,0,64,65,3,24,12,0,65,66,5,0,0,1,66,1,
+      1,0,0,0,67,69,5,2,0,0,68,67,1,0,0,0,69,72,1,0,0,0,70,68,1,0,0,0,70,
+      71,1,0,0,0,71,87,1,0,0,0,72,70,1,0,0,0,73,75,5,3,0,0,74,73,1,0,0,0,
+      74,75,1,0,0,0,75,76,1,0,0,0,76,78,3,30,15,0,77,79,5,3,0,0,78,77,1,
+      0,0,0,78,79,1,0,0,0,79,81,1,0,0,0,80,82,5,2,0,0,81,80,1,0,0,0,82,83,
+      1,0,0,0,83,81,1,0,0,0,83,84,1,0,0,0,84,86,1,0,0,0,85,74,1,0,0,0,86,
+      89,1,0,0,0,87,85,1,0,0,0,87,88,1,0,0,0,88,97,1,0,0,0,89,87,1,0,0,0,
+      90,92,5,3,0,0,91,90,1,0,0,0,91,92,1,0,0,0,92,93,1,0,0,0,93,95,3,30,
+      15,0,94,96,5,3,0,0,95,94,1,0,0,0,95,96,1,0,0,0,96,98,1,0,0,0,97,91,
+      1,0,0,0,97,98,1,0,0,0,98,3,1,0,0,0,99,100,3,24,12,0,100,5,1,0,0,0,
+      101,104,3,10,5,0,102,104,3,8,4,0,103,101,1,0,0,0,103,102,1,0,0,0,104,
+      7,1,0,0,0,105,107,3,12,6,0,106,108,5,3,0,0,107,106,1,0,0,0,107,108,
+      1,0,0,0,108,9,1,0,0,0,109,114,3,12,6,0,110,112,5,3,0,0,111,110,1,0,
+      0,0,111,112,1,0,0,0,112,113,1,0,0,0,113,115,3,12,6,0,114,111,1,0,0,
+      0,115,116,1,0,0,0,116,114,1,0,0,0,116,117,1,0,0,0,117,119,1,0,0,0,
+      118,120,3,18,9,0,119,118,1,0,0,0,119,120,1,0,0,0,120,125,1,0,0,0,121,
+      122,3,12,6,0,122,123,3,16,8,0,123,125,1,0,0,0,124,109,1,0,0,0,124,
+      121,1,0,0,0,125,11,1,0,0,0,126,127,5,4,0,0,127,128,7,0,0,0,128,129,
+      5,6,0,0,129,130,7,0,0,0,130,131,5,7,0,0,131,132,7,0,0,0,132,133,5,
+      5,0,0,133,13,1,0,0,0,134,135,3,36,18,0,135,136,5,6,0,0,136,137,3,36,
+      18,0,137,138,5,7,0,0,138,139,3,36,18,0,139,15,1,0,0,0,140,141,3,20,
+      10,0,141,17,1,0,0,0,142,143,3,20,10,0,143,19,1,0,0,0,144,148,3,44,
+      22,0,145,147,3,22,11,0,146,145,1,0,0,0,147,150,1,0,0,0,148,146,1,0,
+      0,0,148,149,1,0,0,0,149,157,1,0,0,0,150,148,1,0,0,0,151,153,3,22,11,
+      0,152,151,1,0,0,0,153,154,1,0,0,0,154,152,1,0,0,0,154,155,1,0,0,0,
+      155,157,1,0,0,0,156,144,1,0,0,0,156,152,1,0,0,0,157,21,1,0,0,0,158,
+      161,8,1,0,0,159,161,3,40,20,0,160,158,1,0,0,0,160,159,1,0,0,0,161,
+      23,1,0,0,0,162,164,3,26,13,0,163,162,1,0,0,0,163,164,1,0,0,0,164,165,
+      1,0,0,0,165,167,5,2,0,0,166,163,1,0,0,0,167,170,1,0,0,0,168,166,1,
+      0,0,0,168,169,1,0,0,0,169,172,1,0,0,0,170,168,1,0,0,0,171,173,3,26,
+      13,0,172,171,1,0,0,0,172,173,1,0,0,0,173,25,1,0,0,0,174,195,5,3,0,
+      0,175,177,5,3,0,0,176,175,1,0,0,0,176,177,1,0,0,0,177,178,1,0,0,0,
+      178,188,3,28,14,0,179,181,5,3,0,0,180,179,1,0,0,0,180,181,1,0,0,0,
+      181,184,1,0,0,0,182,185,3,42,21,0,183,185,3,46,23,0,184,182,1,0,0,
+      0,184,183,1,0,0,0,185,187,1,0,0,0,186,180,1,0,0,0,187,190,1,0,0,0,
+      188,186,1,0,0,0,188,189,1,0,0,0,189,192,1,0,0,0,190,188,1,0,0,0,191,
+      193,5,3,0,0,192,191,1,0,0,0,192,193,1,0,0,0,193,195,1,0,0,0,194,174,
+      1,0,0,0,194,176,1,0,0,0,195,27,1,0,0,0,196,201,3,30,15,0,197,201,3,
+      6,3,0,198,201,3,46,23,0,199,201,3,52,26,0,200,196,1,0,0,0,200,197,
+      1,0,0,0,200,198,1,0,0,0,200,199,1,0,0,0,201,29,1,0,0,0,202,203,5,4,
+      0,0,203,204,3,38,19,0,204,205,5,6,0,0,205,206,3,32,16,0,206,208,5,
+      5,0,0,207,209,3,44,22,0,208,207,1,0,0,0,208,209,1,0,0,0,209,31,1,0,
+      0,0,210,214,8,2,0,0,211,214,3,40,20,0,212,214,3,34,17,0,213,210,1,
+      0,0,0,213,211,1,0,0,0,213,212,1,0,0,0,214,217,1,0,0,0,215,213,1,0,
+      0,0,215,216,1,0,0,0,216,33,1,0,0,0,217,215,1,0,0,0,218,219,5,4,0,0,
+      219,220,3,36,18,0,220,221,5,5,0,0,221,35,1,0,0,0,222,223,7,0,0,0,223,
+      37,1,0,0,0,224,226,3,36,18,0,225,224,1,0,0,0,225,226,1,0,0,0,226,227,
+      1,0,0,0,227,228,5,10,0,0,228,39,1,0,0,0,229,230,5,4,0,0,230,234,7,
+      3,0,0,231,233,8,4,0,0,232,231,1,0,0,0,233,236,1,0,0,0,234,232,1,0,
+      0,0,234,235,1,0,0,0,235,237,1,0,0,0,236,234,1,0,0,0,237,238,5,5,0,
+      0,238,41,1,0,0,0,239,242,3,30,15,0,240,242,3,6,3,0,241,239,1,0,0,0,
+      241,240,1,0,0,0,242,43,1,0,0,0,243,245,5,5,0,0,244,243,1,0,0,0,245,
+      246,1,0,0,0,246,244,1,0,0,0,246,247,1,0,0,0,247,45,1,0,0,0,248,251,
+      3,48,24,0,249,251,3,50,25,0,250,248,1,0,0,0,250,249,1,0,0,0,251,47,
+      1,0,0,0,252,257,5,4,0,0,253,254,3,38,19,0,254,255,5,6,0,0,255,258,
+      1,0,0,0,256,258,3,14,7,0,257,253,1,0,0,0,257,256,1,0,0,0,258,259,1,
+      0,0,0,259,260,3,32,16,0,260,49,1,0,0,0,261,265,5,4,0,0,262,264,8,1,
+      0,0,263,262,1,0,0,0,264,267,1,0,0,0,265,263,1,0,0,0,265,266,1,0,0,
+      0,266,51,1,0,0,0,267,265,1,0,0,0,268,270,8,1,0,0,269,268,1,0,0,0,270,
+      271,1,0,0,0,271,269,1,0,0,0,271,272,1,0,0,0,272,53,1,0,0,0,273,274,
+      3,24,12,0,274,275,5,0,0,1,275,55,1,0,0,0,276,281,3,30,15,0,277,281,
+      3,60,30,0,278,281,3,46,23,0,279,281,8,5,0,0,280,276,1,0,0,0,280,277,
+      1,0,0,0,280,278,1,0,0,0,280,279,1,0,0,0,281,284,1,0,0,0,282,280,1,
+      0,0,0,282,283,1,0,0,0,283,285,1,0,0,0,284,282,1,0,0,0,285,286,5,0,
+      0,1,286,57,1,0,0,0,287,292,3,6,3,0,288,292,3,62,31,0,289,292,3,46,
+      23,0,290,292,8,5,0,0,291,287,1,0,0,0,291,288,1,0,0,0,291,289,1,0,0,
+      0,291,290,1,0,0,0,292,295,1,0,0,0,293,291,1,0,0,0,293,294,1,0,0,0,
+      294,296,1,0,0,0,295,293,1,0,0,0,296,297,5,0,0,1,297,59,1,0,0,0,298,
+      299,5,4,0,0,299,303,3,36,18,0,300,302,8,1,0,0,301,300,1,0,0,0,302,
+      305,1,0,0,0,303,301,1,0,0,0,303,304,1,0,0,0,304,61,1,0,0,0,305,303,
+      1,0,0,0,306,307,5,4,0,0,307,308,3,38,19,0,308,314,5,6,0,0,309,313,
+      8,2,0,0,310,313,3,40,20,0,311,313,3,34,17,0,312,309,1,0,0,0,312,310,
+      1,0,0,0,312,311,1,0,0,0,313,316,1,0,0,0,314,312,1,0,0,0,314,315,1,
+      0,0,0,315,320,1,0,0,0,316,314,1,0,0,0,317,319,5,5,0,0,318,317,1,0,
+      0,0,319,322,1,0,0,0,320,318,1,0,0,0,320,321,1,0,0,0,321,63,1,0,0,0,
+      322,320,1,0,0,0,47,70,74,78,83,87,91,95,97,103,107,111,116,119,124,
+      148,154,156,160,163,168,172,176,180,184,188,192,194,200,208,213,215,
+      225,234,241,246,250,257,265,271,280,282,291,293,303,312,314,320
   ];
 
   static final ATN _ATN =
@@ -1676,12 +1702,12 @@ class EntryContext extends ParserRuleContext {
 }
 
 class IdLineContext extends ParserRuleContext {
-  Token? key;
+  MetadataKeyContext? key;
   TerminalNode? TAG_OPEN() => getToken(LRCNormalParser.TOKEN_TAG_OPEN, 0);
   TerminalNode? COLON() => getToken(LRCNormalParser.TOKEN_COLON, 0);
   IdValueContext? idValue() => getRuleContext<IdValueContext>(0);
   TerminalNode? TAG_CLOSE() => getToken(LRCNormalParser.TOKEN_TAG_CLOSE, 0);
-  TerminalNode? ID_KEY() => getToken(LRCNormalParser.TOKEN_ID_KEY, 0);
+  MetadataKeyContext? metadataKey() => getRuleContext<MetadataKeyContext>(0);
   ExtraClosingBracketContext? extraClosingBracket() => getRuleContext<ExtraClosingBracketContext>(0);
   IdLineContext([ParserRuleContext? parent, int? invokingState]) : super(parent, invokingState);
   @override
@@ -1747,6 +1773,22 @@ class NumberContext extends ParserRuleContext {
   T? accept<T>(ParseTreeVisitor<T> visitor) {
     if (visitor is LRCNormalParserVisitor<T>) {
      return visitor.visitNumber(this);
+    } else {
+        return visitor.visitChildren(this);
+    }
+  }
+}
+
+class MetadataKeyContext extends ParserRuleContext {
+  TerminalNode? ID_KEY() => getToken(LRCNormalParser.TOKEN_ID_KEY, 0);
+  NumberContext? number() => getRuleContext<NumberContext>(0);
+  MetadataKeyContext([ParserRuleContext? parent, int? invokingState]) : super(parent, invokingState);
+  @override
+  int get ruleIndex => RULE_metadataKey;
+  @override
+  T? accept<T>(ParseTreeVisitor<T> visitor) {
+    if (visitor is LRCNormalParserVisitor<T>) {
+     return visitor.visitMetadataKey(this);
     } else {
         return visitor.visitChildren(this);
     }
@@ -1828,7 +1870,7 @@ class BrokenTagContext extends ParserRuleContext {
 class MissingClosingBracketContext extends ParserRuleContext {
   TerminalNode? TAG_OPEN() => getToken(LRCNormalParser.TOKEN_TAG_OPEN, 0);
   IdValueContext? idValue() => getRuleContext<IdValueContext>(0);
-  TerminalNode? ID_KEY() => getToken(LRCNormalParser.TOKEN_ID_KEY, 0);
+  MetadataKeyContext? metadataKey() => getRuleContext<MetadataKeyContext>(0);
   TerminalNode? COLON() => getToken(LRCNormalParser.TOKEN_COLON, 0);
   ClockFieldsContext? clockFields() => getRuleContext<ClockFieldsContext>(0);
   MissingClosingBracketContext([ParserRuleContext? parent, int? invokingState]) : super(parent, invokingState);
@@ -1964,7 +2006,7 @@ class SkippedClockContext extends ParserRuleContext {
 class SkippedIdContext extends ParserRuleContext {
   List<TerminalNode> TAG_OPENs() => getTokens(LRCNormalParser.TOKEN_TAG_OPEN);
   TerminalNode? TAG_OPEN(int i) => getToken(LRCNormalParser.TOKEN_TAG_OPEN, i);
-  TerminalNode? ID_KEY() => getToken(LRCNormalParser.TOKEN_ID_KEY, 0);
+  MetadataKeyContext? metadataKey() => getRuleContext<MetadataKeyContext>(0);
   TerminalNode? COLON() => getToken(LRCNormalParser.TOKEN_COLON, 0);
   List<AnnotationContext> annotations() => getRuleContexts<AnnotationContext>();
   AnnotationContext? annotation(int i) => getRuleContext<AnnotationContext>(i);

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:antlr4/antlr4.dart';
 
 import 'lyrics.dart';
+import 'metadata_key.dart';
 import 'generated/SrtParser.dart' as srt;
 import 'generated/VttParser.dart' as vtt;
 import 'generated/AssParser.dart' as ass;
@@ -191,7 +192,7 @@ class RawLyricsDocument {
 final _lineEnd = RegExp(r'\r\n|\r|\n');
 final _unsafe = RegExp(r'[<>{}\[\]&\\]|\r|\n|-->|\uFEFF');
 final _wordMark = RegExp(r'<[0-9]+:[0-9]+\.[0-9]+>|<\d+,\d+,\d+>|\(\d+,\d+\)');
-final _headerTag = RegExp(r'^\s*\[[A-Za-z][^:\]]*:');
+final _headerTag = RegExp(r'^\s*\[' + metadataKeyPattern + ':', unicode: true);
 final _lineMark = RegExp(r'^\s*\[(?:\d+:\d+\.\d+|\d+,\d+)\]');
 final _qrcEnvelope =
     RegExp(r'<\?xml|</?QrcInfos\b|</?LyricInfo\b|</?Lyric_[0-9]+\b');

@@ -7,8 +7,12 @@ enum LyricsParseScope { all, metadataOnly, lyricsOnly }
 /// meaningful only for [LyricsParseScope.metadataOnly].
 enum LyricsMetadataStrategy { completeScan, headerOnly }
 
-final _recordStart = RegExp(r'\[(?:([A-Za-z_][A-Za-z_0-9-]*):|([0-9]+)[:,])');
-final _looseStart = RegExp(r'^[ \t\uFEFF]*\[([A-Za-z_]|[0-9])');
+final _recordStart =
+    RegExp(r'\[(?:(' + metadataKeyPattern + r'):|([0-9]+)[:,])', unicode: true);
+final _looseStart = RegExp(
+    r'^[ \t\uFEFF]*\[(?:(' + metadataKeyPattern + r')|([0-9]+))',
+    unicode: true);
+final _leadingClock = RegExp(r'[ \t\uFEFF]*\[[0-9]+[:,]');
 final _qrcOpen =
     RegExp(r'^\s*(?:<\?xml[\s\S]*?\?>\s*)?<QrcInfos\b[\s\S]*?LyricContent="');
 final _qrcClose = RegExp(r'"\s*/>\s*</LyricInfo>\s*</QrcInfos>');
@@ -58,13 +62,7 @@ _Projection _selectSource(String src, LyricsFormat format,
   while (pos < bodyEnd) {
     // Header-only must not walk even a very long first lyric body.
     if (header && pos >= bodyStart) {
-      var p = pos;
-      while (p < bodyEnd &&
-          (_isSpace(src.codeUnitAt(p)) || src.codeUnitAt(p) == 0xfeff)) p++;
-      if (p + 1 < bodyEnd &&
-          src.codeUnitAt(p) == 91 &&
-          src.codeUnitAt(p + 1) >= 48 &&
-          src.codeUnitAt(p + 1) <= 57) break;
+      if (_leadingClock.matchAsPrefix(src, pos) != null) break;
     }
     final nl = src.indexOf(_newline, pos);
     final end = nl < 0 || nl > bodyEnd ? bodyEnd : nl;
@@ -88,8 +86,7 @@ _Projection _selectSource(String src, LyricsFormat format,
       // A malformed but recognizable leading tag still belongs to its scope.
       final loose = _looseStart.firstMatch(str);
       if (loose != null) {
-        final c = loose[1]!.codeUnitAt(0);
-        currentMeta = !(c >= 48 && c <= 57);
+        currentMeta = loose[1] != null;
       }
       for (final m in _recordStart.allMatches(str)) {
         final isId = m[1] != null;

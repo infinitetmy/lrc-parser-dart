@@ -95,6 +95,11 @@ abstract class QRCParserVisitor<T> extends ParseTreeVisitor<T> {
   /// Return the visitor result.
   T? visitNumber(NumberContext ctx);
 
+  /// Visit a parse tree produced by [QRCParser.metadataKey].
+  /// [ctx] the parse tree.
+  /// Return the visitor result.
+  T? visitMetadataKey(MetadataKeyContext ctx);
+
   /// Visit a parse tree produced by [QRCParser.annotation].
   /// [ctx] the parse tree.
   /// Return the visitor result.

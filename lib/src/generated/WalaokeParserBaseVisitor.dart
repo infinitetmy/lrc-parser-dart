@@ -27,6 +27,22 @@ class WalaokeParserBaseVisitor<T> extends ParseTreeVisitor<T> implements Walaoke
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
   @override
+  T? visitVoiceMetadataKey(VoiceMetadataKeyContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitIdLine(IdLineContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitMissingClosingBracket(MissingClosingBracketContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitSkippedId(SkippedIdContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
   T? visitLrcFile(LrcFileContext ctx) => visitChildren(ctx);
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
@@ -83,10 +99,6 @@ class WalaokeParserBaseVisitor<T> extends ParseTreeVisitor<T> implements Walaoke
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
   @override
-  T? visitIdLine(IdLineContext ctx) => visitChildren(ctx);
-  /// The default implementation returns the result of calling
-  /// [visitChildren] on [ctx].
-  @override
   T? visitIdValue(IdValueContext ctx) => visitChildren(ctx);
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
@@ -96,6 +108,10 @@ class WalaokeParserBaseVisitor<T> extends ParseTreeVisitor<T> implements Walaoke
   /// [visitChildren] on [ctx].
   @override
   T? visitNumber(NumberContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitMetadataKey(MetadataKeyContext ctx) => visitChildren(ctx);
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
   @override
@@ -112,10 +128,6 @@ class WalaokeParserBaseVisitor<T> extends ParseTreeVisitor<T> implements Walaoke
   /// [visitChildren] on [ctx].
   @override
   T? visitBrokenTag(BrokenTagContext ctx) => visitChildren(ctx);
-  /// The default implementation returns the result of calling
-  /// [visitChildren] on [ctx].
-  @override
-  T? visitMissingClosingBracket(MissingClosingBracketContext ctx) => visitChildren(ctx);
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
   @override
@@ -140,8 +152,4 @@ class WalaokeParserBaseVisitor<T> extends ParseTreeVisitor<T> implements Walaoke
   /// [visitChildren] on [ctx].
   @override
   T? visitSkippedClock(SkippedClockContext ctx) => visitChildren(ctx);
-  /// The default implementation returns the result of calling
-  /// [visitChildren] on [ctx].
-  @override
-  T? visitSkippedId(SkippedIdContext ctx) => visitChildren(ctx);
 }

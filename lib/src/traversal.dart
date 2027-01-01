@@ -182,15 +182,25 @@ class LyricsTimestamp {
         raw = tag.text;
 }
 
+// Walaoke retains its combined VOICE token; custom [M:...] metadata has
+// the colon inside voiceMetadataKey rather than a separate token.
+MapEntry<String, ParserRuleContext>? _metadataParts(ParserRuleContext node) {
+  final raw = node.getChild(1)?.text;
+  if (raw == null) return null;
+  final combined = raw.endsWith(':');
+  final key = combined ? raw.substring(0, raw.length - 1) : raw;
+  final value = node.getChild(combined ? 2 : 3);
+  return value is ParserRuleContext ? MapEntry(key, value) : null;
+}
+
 Iterable<LyricsEntry> _readEntries(LyricsParseResult result) sync* {
   final names = result.parser.ruleNames;
   for (final node in _walk(result.tree)) {
     switch (names[node.ruleIndex]) {
       case 'idLine':
-        final key = node.getChild(1)?.text;
-        final value = node.getChild(3)?.text;
-        if (key != null && value != null) {
-          yield LyricsMetadata._(node.start!, key, value);
+        final parts = _metadataParts(node);
+        if (parts != null) {
+          yield LyricsMetadata._(node.start!, parts.key, parts.value.text);
         }
         break;
       case 'timedLine':

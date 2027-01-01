@@ -91,6 +91,10 @@ class LRCNormalParserBaseVisitor<T> extends ParseTreeVisitor<T> implements LRCNo
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
   @override
+  T? visitMetadataKey(MetadataKeyContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
   T? visitAnnotation(AnnotationContext ctx) => visitChildren(ctx);
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].

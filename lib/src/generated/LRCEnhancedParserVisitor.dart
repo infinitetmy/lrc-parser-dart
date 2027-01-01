@@ -130,6 +130,11 @@ abstract class LRCEnhancedParserVisitor<T> extends ParseTreeVisitor<T> {
   /// Return the visitor result.
   T? visitNumber(NumberContext ctx);
 
+  /// Visit a parse tree produced by [LRCEnhancedParser.metadataKey].
+  /// [ctx] the parse tree.
+  /// Return the visitor result.
+  T? visitMetadataKey(MetadataKeyContext ctx);
+
   /// Visit a parse tree produced by [LRCEnhancedParser.annotation].
   /// [ctx] the parse tree.
   /// Return the visitor result.

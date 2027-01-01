@@ -1,5 +1,7 @@
 import 'package:antlr4/antlr4.dart';
 
+import 'metadata_key.dart';
+
 import 'generated/KRCLexer.dart';
 import 'generated/KRCParser.dart';
 import 'generated/LRCEnhancedLexer.dart';
@@ -19,6 +21,7 @@ import 'generated/AssParser.dart' as ass_parser;
 import 'model/list_token_source.dart' as token_source;
 
 part 'traversal.dart';
+part 'metadata.dart';
 part 'scanner.dart';
 part 'timeline.dart';
 part 'scope.dart';
@@ -96,7 +99,8 @@ const _messages = {
   'incompleteWordTag': 'Incomplete word timing',
   'mergedLine': 'Expected a newline before this tag',
   'unexpectedText': 'Expected a tag at the start of the line',
-  'invalidOffset': 'Expected an integer offset in milliseconds',
+  'invalidOffset': 'Expected a representable integer offset in milliseconds',
+  'invalidLength': 'Expected a representable mm:ss track duration',
   'invalidSeconds': 'Seconds must be between 0 and 59',
 };
 
@@ -105,10 +109,17 @@ final _integer = RegExp(r'^[+-]?[0-9]+$');
 // Validate values only on complete tags. Keep the original parse tree and
 // report the position of the offending field, even on recovered lines.
 Diagnostic? _valueIssue(String name, ParserRuleContext node) {
-  if (name == 'idLine' && node.getChild(1)?.text?.toLowerCase() == 'offset') {
-    final value = node.getChild(3);
-    if (value is ParserRuleContext && !_integer.hasMatch(value.text.trim())) {
-      return Diagnostic._at('invalidOffset', value.start!);
+  if (name == 'idLine') {
+    final parts = _metadataParts(node);
+    final key = parts?.key.toLowerCase();
+    final value = parts?.value;
+    if (value is ParserRuleContext) {
+      if (key == 'offset' && _parseMetadataOffset(value.text) == null) {
+        return Diagnostic._at('invalidOffset', value.start!);
+      }
+      if (key == 'length' && _parseMetadataLength(value.text) == null) {
+        return Diagnostic._at('invalidLength', value.start!);
+      }
     }
   }
   // LRC has a colon before seconds. QRC and KRC use a millisecond pair.
@@ -175,6 +186,9 @@ class LyricsParseResult {
       _recordEntries ?? List.unmodifiable(_readEntries(this));
 
   Iterable<LyricsMetadata> get metadata => entries.whereType<LyricsMetadata>();
+
+  /// Typed convenience view; raw metadata entries remain unchanged.
+  late final LyricsMetadataView metadataView = LyricsMetadataView(metadata);
   Iterable<LyricsLine> get lines => entries.whereType<LyricsLine>();
   Iterable<LyricsTimestamp> get timestamps =>
       lines.expand((line) => line.timestamps);

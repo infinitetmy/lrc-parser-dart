@@ -5,7 +5,7 @@ import 'generated/LRCMixedParser.dart';
 import 'lrc_handler.dart';
 import 'legacy_record_parse.dart';
 import 'lrc_error_listener.dart';
-import 'model/list_token_source.dart' as token_source;
+import 'lyrics.dart';
 
 class LrcParser {
   static bool _startsTime(int type) =>
@@ -54,74 +54,10 @@ class LrcParser {
   /// Manually pulls tokens only until the lyrics start.
   /// Prevents tokenizing the entire file.
   static Map<String, String> parseTagsOnly(String inputContent) {
-    final input = InputStream.fromString(inputContent);
-    final lexer = LRCMixedLexer(input);
-
-    // 1. Manually Lex just the header
-    final headerTokens = <Token>[];
-
-    while (true) {
-      // Pull one token at a time
-      final token = lexer.nextToken();
-
-      // Stop if EOF
-      if (token.type == IntStream.EOF) {
-        headerTokens.add(token);
-        break;
-      }
-
-      // Check for start of lyrics: [00...
-      // The grammar defines lyrics starting with a TAG_OPEN followed by TIME_NUM
-      if (token.type == LRCMixedParser.TOKEN_TAG_OPEN) {
-        // We need to look ahead one token to see if it's a timestamp
-        // However, nextToken() consumes.
-        // Strategy: We check if the *previous* token suggests we are done,
-        // or we check the text of this token if needed.
-
-        // Simpler approach for LRC:
-        // If we hit a '[' check the *next* character in the input stream?
-        // Or just lex the next token and if it is TIME_NUM, stop.
-
-        headerTokens.add(token); // Add the '['
-        final next = lexer.nextToken(); // Lex the next one
-
-        if (_startsTime(next.type)) {
-          // Found lyrics! Stop here.
-          // We do NOT add 'next' to headerTokens because we want the parser
-          // to see a valid stream that ends here, or just enough to parse IDs.
-
-          // Add EOF to simulate end of stream for the parser
-          headerTokens.removeRange(
-              headerTokens.length - 1, headerTokens.length);
-          headerTokens.add(CommonToken(IntStream.EOF));
-          break;
-        } else {
-          // It was a tag key (e.g., 'ti'), keep going
-          headerTokens.add(next);
-        }
-      } else {
-        headerTokens.add(token);
-      }
-    }
-
-    // 2. Create a stream from our small list of tokens
-    // We use a simple ListTokenSource logic wrapper
-    final tokenSource = token_source.ListTokenSource(headerTokens);
-    final stream = CommonTokenStream(tokenSource);
-
-    // 3. Parse
-    final parser = LRCMixedParser(stream);
-    parser.removeErrorListeners();
-
-    try {
-      final tree = parser.idSection();
-      final visitor = LrcHandler();
-      visitor.visitIdSection(tree);
-      return visitor.getResult([]).tags;
-    } catch (e) {
-      print(e);
-      return {};
-    }
+    final parsed = parseLyrics(inputContent,
+        scope: LyricsParseScope.metadataOnly,
+        metadataStrategy: LyricsMetadataStrategy.headerOnly);
+    return {for (final tag in parsed.metadata) tag.key: tag.value};
   }
 
   /// Lyrics Parser
@@ -143,9 +79,10 @@ class LrcParser {
     int startIndex = 0;
     final allTokens = tokens.getTokens();
     if (allTokens != null) {
-      for (int i = 0; i < allTokens.length - 1; i++) {
+      for (int i = 0; i < allTokens.length - 2; i++) {
         if (allTokens[i].type == LRCMixedParser.TOKEN_TAG_OPEN &&
-            _startsTime(allTokens[i + 1].type)) {
+            _startsTime(allTokens[i + 1].type) &&
+            allTokens[i + 2].type == LRCMixedParser.TOKEN_COLON) {
           startIndex = i;
           break;
         }

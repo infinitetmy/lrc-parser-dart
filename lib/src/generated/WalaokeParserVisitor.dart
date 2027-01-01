@@ -25,6 +25,26 @@ abstract class WalaokeParserVisitor<T> extends ParseTreeVisitor<T> {
   /// Return the visitor result.
   T? visitSinger(SingerContext ctx);
 
+  /// Visit a parse tree produced by [WalaokeParser.voiceMetadataKey].
+  /// [ctx] the parse tree.
+  /// Return the visitor result.
+  T? visitVoiceMetadataKey(VoiceMetadataKeyContext ctx);
+
+  /// Visit a parse tree produced by [WalaokeParser.idLine].
+  /// [ctx] the parse tree.
+  /// Return the visitor result.
+  T? visitIdLine(IdLineContext ctx);
+
+  /// Visit a parse tree produced by [WalaokeParser.missingClosingBracket].
+  /// [ctx] the parse tree.
+  /// Return the visitor result.
+  T? visitMissingClosingBracket(MissingClosingBracketContext ctx);
+
+  /// Visit a parse tree produced by [WalaokeParser.skippedId].
+  /// [ctx] the parse tree.
+  /// Return the visitor result.
+  T? visitSkippedId(SkippedIdContext ctx);
+
   /// Visit a parse tree produced by [WalaokeParser.lrcFile].
   /// [ctx] the parse tree.
   /// Return the visitor result.
@@ -95,11 +115,6 @@ abstract class WalaokeParserVisitor<T> extends ParseTreeVisitor<T> {
   /// Return the visitor result.
   T? visitEntry(EntryContext ctx);
 
-  /// Visit a parse tree produced by [WalaokeParser.idLine].
-  /// [ctx] the parse tree.
-  /// Return the visitor result.
-  T? visitIdLine(IdLineContext ctx);
-
   /// Visit a parse tree produced by [WalaokeParser.idValue].
   /// [ctx] the parse tree.
   /// Return the visitor result.
@@ -114,6 +129,11 @@ abstract class WalaokeParserVisitor<T> extends ParseTreeVisitor<T> {
   /// [ctx] the parse tree.
   /// Return the visitor result.
   T? visitNumber(NumberContext ctx);
+
+  /// Visit a parse tree produced by [WalaokeParser.metadataKey].
+  /// [ctx] the parse tree.
+  /// Return the visitor result.
+  T? visitMetadataKey(MetadataKeyContext ctx);
 
   /// Visit a parse tree produced by [WalaokeParser.annotation].
   /// [ctx] the parse tree.
@@ -134,11 +154,6 @@ abstract class WalaokeParserVisitor<T> extends ParseTreeVisitor<T> {
   /// [ctx] the parse tree.
   /// Return the visitor result.
   T? visitBrokenTag(BrokenTagContext ctx);
-
-  /// Visit a parse tree produced by [WalaokeParser.missingClosingBracket].
-  /// [ctx] the parse tree.
-  /// Return the visitor result.
-  T? visitMissingClosingBracket(MissingClosingBracketContext ctx);
 
   /// Visit a parse tree produced by [WalaokeParser.incompleteTag].
   /// [ctx] the parse tree.
@@ -169,9 +184,4 @@ abstract class WalaokeParserVisitor<T> extends ParseTreeVisitor<T> {
   /// [ctx] the parse tree.
   /// Return the visitor result.
   T? visitSkippedClock(SkippedClockContext ctx);
-
-  /// Visit a parse tree produced by [WalaokeParser.skippedId].
-  /// [ctx] the parse tree.
-  /// Return the visitor result.
-  T? visitSkippedId(SkippedIdContext ctx);
 }

@@ -83,6 +83,10 @@ class KRCParserBaseVisitor<T> extends ParseTreeVisitor<T> implements KRCParserVi
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
   @override
+  T? visitMetadataKey(MetadataKeyContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
   T? visitAnnotation(AnnotationContext ctx) => visitChildren(ctx);
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
