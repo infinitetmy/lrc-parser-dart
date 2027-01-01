@@ -73,6 +73,28 @@ class _ActiveIndex<T> {
     return _find(1, 0, cues.length - 1, limit, time);
   }
 
+  // Report every active interval in chronological/source order. Max-end
+  // pruning avoids scanning cues known to end before the requested position.
+  List<int> allAt(int time) {
+    final limit = _floor(cues, time);
+    if (limit < 0) return const [];
+    final result = <int>[];
+    void collect(int node, int lo, int hi) {
+      final end = _ends[node];
+      if (lo > limit || (end != null && end <= time)) return;
+      if (lo == hi) {
+        result.add(lo);
+        return;
+      }
+      final mid = lo + ((hi - lo) >> 1);
+      collect(node * 2, lo, mid);
+      collect(node * 2 + 1, mid + 1, hi);
+    }
+
+    collect(1, 0, cues.length - 1);
+    return result;
+  }
+
   int _find(int node, int lo, int hi, int limit, int time) {
     final end = _ends[node];
     if (lo > limit || (end != null && end <= time)) return -1;
@@ -87,7 +109,8 @@ class _IndexedLine {
   final LyricsLine line;
   final int firstStart;
   final List<_Cue<LyricsSegment>> words;
-  _IndexedLine(this.line, this.firstStart, this.words);
+  final String? effectiveSinger;
+  _IndexedLine(this.line, this.firstStart, this.words, this.effectiveSinger);
 }
 
 // Only line cues carry the original timestamp. Word cues remain lightweight.
@@ -114,6 +137,10 @@ class LyricsOccurrence {
   Duration get start => timestamp.start!;
   Duration? get duration => timestamp.duration;
   Duration? get end => timestamp.end;
+
+  /// Explicit or inherited Walaoke singer (M:, F:, D:), if enabled.
+  /// The original [line.singer] remains unchanged and may be null.
+  String? get effectiveSinger => _cue.value.effectiveSinger;
 
   /// Unique zero-based occurrence ordinal in original source traversal order.
   /// Equal timestamps therefore remain separately identifiable.
@@ -145,8 +172,9 @@ class LyricsOccurrence {
 LyricsSegment? _word(List<_Cue<LyricsSegment>> words, int i) =>
     i < 0 || words[i].value.text.isEmpty ? null : words[i].value;
 
-/// Reusable timestamp index. Times are raw media positions; no metadata offset
-/// is automatically applied. Before the first cue lookup returns null; after
+/// Reusable timestamp index. Raw media positions are used by default. An
+/// explicitly requested LRC offset changes lookup only, never source clocks.
+/// Before the first cue lookup returns null; after
 /// the last it retains the last line unless duration awareness was enabled
 /// when creating the index. Equal times prefer later source order. In timed
 /// subtitle mode a cue is active until (but not including) its end, and an
@@ -154,31 +182,70 @@ LyricsSegment? _word(List<_Cue<LyricsSegment>> words, int i) =>
 class LyricsTimeline {
   final List<_LineCue> _cues;
   final _ActiveIndex<_IndexedLine>? _active;
-  LyricsTimeline._(this._cues, this._active);
+
+  /// Positive LRC offset displays cues sooner; negative displays them later.
+  final Duration offset;
+  LyricsTimeline._(this._cues, this._active, this.offset);
 
   /// Normal/enhanced LRC uses the lightweight scanner. Other formats use
   /// the generated parser. Explicit cue ends are respected by default for
   /// subtitle formats; callers may override this choice.
+  ///
+  /// Set [applyMetadataOffset] to honor the last valid LRC offset tag in
+  /// source order. An explicit [offset] overrides that tag, even zero.
+  /// Walaoke inherits the most recent explicit singer in source order
+  /// (initial M:) by default; disable with [inheritWalaokeSinger].
   factory LyricsTimeline.fromSource(String source,
-      {LyricsFormat format = LyricsFormat.enhanced, bool? respectDurations}) {
+      {LyricsFormat format = LyricsFormat.enhanced,
+      bool? respectDurations,
+      bool applyMetadataOffset = false,
+      Duration? offset,
+      bool? inheritWalaokeSinger}) {
     final isLrc =
         format == LyricsFormat.normal || format == LyricsFormat.enhanced;
     final isSubtitle = format == LyricsFormat.srt ||
         format == LyricsFormat.ass ||
         format == LyricsFormat.webvtt;
-    final lines = isLrc
-        ? LyricsScanner(source, format: format).lines
-        : parseLyrics(source, format: format).lines;
+    final parsed = isLrc ? null : parseLyrics(source, format: format);
+    final lines =
+        isLrc ? LyricsScanner(source, format: format).lines : parsed!.lines;
+    var resolvedOffset = offset ?? Duration.zero;
+    if (offset == null &&
+        applyMetadataOffset &&
+        (isLrc || format == LyricsFormat.walaoke)) {
+      final metadata = parsed?.metadata ??
+          parseLyrics(source,
+                  format: format, scope: LyricsParseScope.metadataOnly)
+              .metadata;
+      for (final tag in metadata) {
+        if (tag.key.toLowerCase() != 'offset') continue;
+        // Share the typed metadata view's portable, exact duration parser.
+        // Unlike the typed view's last-value getter, invalid duplicates do not
+        // override a usable playback offset.
+        final candidate = _parseMetadataOffset(tag.value);
+        if (candidate != null) resolvedOffset = candidate;
+      }
+    }
     return LyricsTimeline.fromLines(lines,
-        respectDurations: respectDurations ?? isSubtitle);
+        respectDurations: respectDurations ?? isSubtitle,
+        offset: resolvedOffset,
+        inheritWalaokeSinger:
+            inheritWalaokeSinger ?? format == LyricsFormat.walaoke);
   }
 
   /// Indexes each repeated line occurrence. Word timings are relative to its
   /// first valid line clock, so the same words highlight again on later repeats.
   factory LyricsTimeline.fromLines(Iterable<LyricsLine> lines,
-      {bool respectDurations = false}) {
+      {bool respectDurations = false,
+      Duration offset = Duration.zero,
+      bool inheritWalaokeSinger = false}) {
     final cues = <_LineCue>[];
+    var singer = 'M:';
     for (final line in lines) {
+      // Resolve before sorting or expanding repeated timestamps. Marker-less
+      // lines retain their source-order singer, even after chronological seeks.
+      if (line.singer != null) singer = line.singer!;
+      final effectiveSinger = inheritWalaokeSinger ? singer : line.singer;
       _IndexedLine? indexed;
       for (final stamp in line.timestamps) {
         final instant = stamp.start;
@@ -193,13 +260,14 @@ class LyricsTimeline {
             }
           }
           words.sort((a, b) => a.compareTo(b));
-          indexed = _IndexedLine(line, us, words);
+          indexed = _IndexedLine(line, us, words, effectiveSinger);
         }
         cues.add(_LineCue(stamp, cues.length, indexed));
       }
     }
     cues.sort((a, b) => a.compareTo(b));
-    return LyricsTimeline._(cues, respectDurations ? _ActiveIndex(cues) : null);
+    return LyricsTimeline._(
+        cues, respectDurations ? _ActiveIndex(cues) : null, offset);
   }
 
   /// Number of valid line occurrences, not the number of unique texts.
@@ -207,20 +275,62 @@ class LyricsTimeline {
 
   int _indexAt(int time) => _active?.at(time) ?? _floor(_cues, time);
 
+  int _lookupTime(Duration position) =>
+      position.inMicroseconds + offset.inMicroseconds;
+
+  List<LyricsOccurrence> _activeOccurrencesAt(int us) {
+    final active = _active;
+    if (active != null) {
+      return List.unmodifiable(
+          active.allAt(us).map((index) => LyricsOccurrence._(_cues[index])));
+    }
+    final last = _floor(_cues, us);
+    if (last < 0) return const [];
+    // Binary-search the first equal start: translations and repeated cues
+    // remain distinct without walking earlier unrelated cues.
+    final start = _cues[last].time;
+    var lo = 0, hi = last;
+    while (lo < hi) {
+      final mid = lo + ((hi - lo) >> 1);
+      if (_cues[mid].time < start) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    return List.unmodifiable(Iterable.generate(
+        last - lo + 1, (index) => LyricsOccurrence._(_cues[lo + index])));
+  }
+
+  /// Every active occurrence in chronological/source order. For ordinary
+  /// LRC this includes all cues at the latest start (O(log n + k)); for
+  /// duration-aware subtitles it includes all overlapping active intervals.
+  /// The list is immutable and [at] still selects the latest single cue.
+  List<LyricsOccurrence> activeOccurrencesAt(Duration position) =>
+      _activeOccurrencesAt(_lookupTime(position));
+
+  /// Source lines for all active occurrences, without expanding repeat clocks.
+  List<LyricsLine> activeLinesAt(Duration position) => List.unmodifiable(
+      activeOccurrencesAt(position).map((occurrence) => occurrence.line));
+
+  /// Effective Walaoke singer for the current single occurrence, if present.
+  String? effectiveSingerAt(Duration position) =>
+      occurrenceAt(position)?.effectiveSinger;
+
   LyricsLine? at(Duration position) {
-    final i = _indexAt(position.inMicroseconds);
+    final i = _indexAt(_lookupTime(position));
     return i < 0 ? null : _cues[i].value.line;
   }
 
   /// The active occurrence, including the exact leading timestamp, or null.
   LyricsOccurrence? occurrenceAt(Duration position) {
-    final i = _indexAt(position.inMicroseconds);
+    final i = _indexAt(_lookupTime(position));
     return i < 0 ? null : LyricsOccurrence._(_cues[i]);
   }
 
   /// Null before an explicit word clock or after an empty terminal marker.
   LyricsSegment? wordAt(Duration position) {
-    final us = position.inMicroseconds;
+    final us = _lookupTime(position);
     final i = _indexAt(us);
     if (i < 0) return null;
     final cue = _cues[i];
@@ -238,6 +348,7 @@ class LyricsCursor {
   // Inactive playback has a split between previous and upcoming cues.
   // Null also covers a cursor that has never been updated.
   int? _gapBoundary;
+  int? _lastLookupTime;
   LyricsCursor._(this._timeline);
 
   LyricsLine? get line =>
@@ -246,6 +357,15 @@ class LyricsCursor {
   /// The active occurrence, including its exact timestamp and source ordinal.
   LyricsOccurrence? get occurrence =>
       _lineIndex < 0 ? null : LyricsOccurrence._(_timeline._cues[_lineIndex]);
+
+  /// All active occurrences at the most recent update, or empty before update.
+  List<LyricsOccurrence> get activeOccurrences {
+    final time = _lastLookupTime;
+    return time == null ? const [] : _timeline._activeOccurrencesAt(time);
+  }
+
+  String? get effectiveSinger => occurrence?.effectiveSinger;
+
   LyricsSegment? get word => _lineIndex < 0
       ? null
       : _word(_timeline._cues[_lineIndex].value.words, _wordIndex);
@@ -299,7 +419,8 @@ class LyricsCursor {
 
   /// Returns the current line and updates [word] in the same lookup.
   LyricsLine? update(Duration position) {
-    final us = position.inMicroseconds;
+    final us = _timeline._lookupTime(position);
+    _lastLookupTime = us;
     final cues = _timeline._cues;
     final active = _timeline._active;
     final int next;
