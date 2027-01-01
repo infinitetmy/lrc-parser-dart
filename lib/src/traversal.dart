@@ -1,0 +1,186 @@
+part of 'lyrics.dart';
+
+/// A logical entry. Merged entries share a line number but have distinct columns.
+abstract class LyricsEntry {
+  final int line;
+  final int column;
+
+  LyricsEntry._(Token start)
+      : line = start.line ?? 1,
+        column = start.charPositionInLine;
+}
+
+class LyricsMetadata extends LyricsEntry {
+  final String key;
+  final String value;
+
+  LyricsMetadata._(Token start, this.key, this.value) : super._(start);
+}
+
+class LyricsLine extends LyricsEntry {
+  /// All leading timestamps, including repeated LRC timestamps.
+  final List<LyricsTimestamp> timestamps;
+  final List<LyricsSegment> segments;
+
+  /// Explicit Walaoke prefix (M:, F: or D:), null on unmarked lines.
+  final String? singer;
+
+  LyricsLine._(Token start, List<LyricsTimestamp> timestamps,
+      List<LyricsSegment> segments, this.singer)
+      : timestamps = List.unmodifiable(timestamps),
+        segments = List.unmodifiable(segments),
+        super._(start);
+
+  String get text => segments.map((segment) => segment.text).join();
+
+  Iterable<LyricsTimestamp> get subtimestamps =>
+      segments.map((segment) => segment.timestamp).whereType<LyricsTimestamp>();
+}
+
+class LyricsSegment {
+  /// Can be empty for consecutive or terminal enhanced LRC timestamps.
+  final String text;
+
+  /// Null for text without its own word timing.
+  final LyricsTimestamp? timestamp;
+
+  LyricsSegment._(this.text, [this.timestamp]);
+}
+
+class LyricsTimestamp {
+  final int line;
+  final int column;
+  final String raw;
+
+  /// Absolute time before applying any global offset. Null for invalid values.
+  final Duration? start;
+
+  /// Explicit duration in QRC and KRC, otherwise null.
+  final Duration? duration;
+
+  /// Original KRC word offset from the line start.
+  final Duration? offset;
+
+  /// Third numeric field of a KRC word timestamp.
+  final int? flag;
+
+  LyricsTimestamp._(ParserRuleContext tag, this.start,
+      {this.duration, this.offset, this.flag})
+      : line = tag.start!.line ?? 1,
+        column = tag.start!.charPositionInLine,
+        raw = tag.text;
+}
+
+Iterable<LyricsEntry> _readEntries(LyricsParseResult result) sync* {
+  final names = result.parser.ruleNames;
+  for (final node in _walk(result.tree)) {
+    switch (names[node.ruleIndex]) {
+      case 'idLine':
+        final key = node.getChild(1)?.text;
+        final value = node.getChild(3)?.text;
+        if (key != null && value != null) {
+          yield LyricsMetadata._(node.start!, key, value);
+        }
+        break;
+      case 'timedLine':
+        yield _readLine(result, node);
+        break;
+    }
+  }
+}
+
+LyricsLine _readLine(LyricsParseResult result, ParserRuleContext line) {
+  final names = result.parser.ruleNames;
+  final timestamps = <LyricsTimestamp>[];
+  final segments = <LyricsSegment>[];
+  String? singer;
+
+  // LRC splits text into tokens. Group them up to the next word timestamp.
+  final text = StringBuffer();
+  LyricsTimestamp? pending;
+  void flush() {
+    if (text.isNotEmpty || pending != null) {
+      segments.add(LyricsSegment._(text.toString(), pending));
+      text.clear();
+      pending = null;
+    }
+  }
+
+  for (final node in _walk(line)) {
+    switch (names[node.ruleIndex]) {
+      case 'timeTag':
+        final milliseconds = result.format == LyricsFormat.qrc ||
+            result.format == LyricsFormat.krc;
+        timestamps.add(milliseconds ? _millisecondTime(node) : _lrcTime(node));
+        break;
+      case 'singer':
+        singer = node.text;
+        break;
+      case 'lyrics':
+        text.write(node.text);
+        break;
+      case 'subtimeTag':
+        flush();
+        pending = _lrcTime(node);
+        break;
+      case 'untimedText':
+        segments.add(LyricsSegment._(node.text));
+        break;
+      case 'word':
+        // QRC and KRC put wordTime on opposite sides of wordText.
+        String word = '';
+        LyricsTimestamp? timing;
+        for (final part in node.children ?? const <ParseTree>[]) {
+          if (part is! ParserRuleContext) continue;
+          if (names[part.ruleIndex] == 'wordText') word = part.text;
+          if (names[part.ruleIndex] == 'wordTime' &&
+              part.getChild(0) is TerminalNode) {
+            timing = _millisecondTime(part,
+                relativeTo: result.format == LyricsFormat.krc
+                    ? timestamps.first
+                    : null);
+          }
+        }
+        // Preserve malformed word markers as literal text for recovery.
+        segments
+            .add(LyricsSegment._(timing == null ? node.text : word, timing));
+        break;
+    }
+  }
+  flush();
+  return LyricsLine._(line.start!, timestamps, segments, singer);
+}
+
+LyricsTimestamp _lrcTime(ParserRuleContext tag) {
+  final minutes = int.tryParse(tag.getChild(1)?.text ?? '');
+  final seconds = int.tryParse(tag.getChild(3)?.text ?? '');
+  final fraction = tag.getChild(5)?.text ?? '';
+  final micros = int.tryParse(fraction.padRight(6, '0').substring(0, 6));
+  if (minutes == null || seconds == null || seconds >= 60 || micros == null) {
+    return LyricsTimestamp._(tag, null);
+  }
+  return LyricsTimestamp._(
+      tag, Duration(minutes: minutes, seconds: seconds, microseconds: micros));
+}
+
+LyricsTimestamp _millisecondTime(ParserRuleContext tag,
+    {LyricsTimestamp? relativeTo}) {
+  // Each word marker is a single lexer token. Use the same field order
+  // for [line start,duration], (word start,duration) and <offset,duration,flag>.
+  final raw = tag.text;
+  final fields = raw.substring(1, raw.length - 1).split(',');
+  Duration? field(int i) {
+    final ms = int.tryParse(fields[i]);
+    return ms == null ? null : Duration(milliseconds: ms);
+  }
+
+  final first = field(0);
+  final duration = field(1);
+  if (relativeTo == null) {
+    return LyricsTimestamp._(tag, first, duration: duration);
+  }
+  final base = relativeTo.start;
+  final start = first == null || base == null ? null : base + first;
+  return LyricsTimestamp._(tag, start,
+      duration: duration, offset: first, flag: int.tryParse(fields[2]));
+}

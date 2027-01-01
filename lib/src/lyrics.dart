@@ -1,0 +1,214 @@
+import 'package:antlr4/antlr4.dart';
+
+import 'generated/KRCLexer.dart';
+import 'generated/KRCParser.dart';
+import 'generated/LRCEnhancedLexer.dart';
+import 'generated/LRCEnhancedParser.dart';
+import 'generated/LRCNormalLexer.dart';
+import 'generated/LRCNormalParser.dart';
+import 'generated/QRCLexer.dart';
+import 'generated/QRCParser.dart';
+import 'generated/WalaokeLexer.dart';
+import 'generated/WalaokeParser.dart';
+
+part 'traversal.dart';
+
+enum LyricsFormat { normal, enhanced, walaoke, qrc, krc }
+
+final _millisecondHeader = RegExp(r'\[\d+,\d+\]');
+final _singerMarker = RegExp(r'[MFD]:');
+
+/// Identifies the format of decoded lyrics, or returns null if ambiguous.
+///
+/// This checks the structure of the tags, not the validity of their values.
+/// An LRC word timestamp takes precedence over a Walaoke singer prefix.
+/// Calling this function does not change the default parser in [parseLyrics].
+LyricsFormat? detectLyricsFormat(String source) {
+  final hasEnvelope = source.contains('<QrcInfos');
+  if (hasEnvelope || _millisecondHeader.hasMatch(source)) {
+    // The line headers are identical. Only count word markers that belong
+    // to timed lines, so punctuation in metadata cannot decide the format.
+    var qrc = false;
+    if (hasEnvelope || source.contains('(')) {
+      final result = parseLyrics(source.trimLeft(), format: LyricsFormat.qrc);
+      final tree = result.tree as QrcFileContext;
+      if (tree.XML_START() != null && tree.XML_END() != null) {
+        return LyricsFormat.qrc;
+      }
+      qrc = result.contexts('wordTime').isNotEmpty;
+    }
+    final krc = source.contains('<') &&
+        parseLyrics(source, format: LyricsFormat.krc)
+            .contexts('wordTime')
+            .isNotEmpty;
+    if (qrc && krc) return null;
+    if (qrc) return LyricsFormat.qrc;
+    if (krc) return LyricsFormat.krc;
+  }
+
+  if (!source.contains('[')) return null;
+  final lrc = parseLyrics(source);
+  if (lrc.contexts('subtimeTag').isNotEmpty) return LyricsFormat.enhanced;
+  if (lrc.contexts('timeTag').isEmpty) return null;
+  if (_singerMarker.hasMatch(source) &&
+      parseLyrics(source, format: LyricsFormat.walaoke)
+          .contexts('singer')
+          .isNotEmpty) {
+    return LyricsFormat.walaoke;
+  }
+  return LyricsFormat.normal;
+}
+
+class Diagnostic {
+  final String code;
+  final int line;
+  final int column;
+  final String message;
+
+  const Diagnostic(this.code, this.line, this.column, this.message);
+
+  Diagnostic._at(String code, Token start)
+      : this(code, start.line ?? 1, start.charPositionInLine, _messages[code]!);
+
+  @override
+  String toString() => '$line:$column $code ($message)';
+}
+
+const _messages = {
+  'missingClosingBracket': 'Missing ]',
+  'extraClosingBracket': 'Unexpected ] after a closed tag',
+  'incompleteTag': 'Incomplete or malformed tag',
+  'missingWordClose': 'Missing closing delimiter on word timing',
+  'incompleteWordTag': 'Incomplete word timing',
+  'mergedLine': 'Expected a newline before this tag',
+  'unexpectedText': 'Expected a tag at the start of the line',
+  'invalidOffset': 'Expected an integer offset in milliseconds',
+  'invalidSeconds': 'Seconds must be between 0 and 59',
+};
+
+final _integer = RegExp(r'^[+-]?[0-9]+$');
+
+// Validate values only on complete tags. Keep the original parse tree and
+// report the position of the offending field, even on recovered lines.
+Diagnostic? _valueIssue(String name, ParserRuleContext node) {
+  if (name == 'idLine' && node.getChild(1)?.text?.toLowerCase() == 'offset') {
+    final value = node.getChild(3);
+    if (value is ParserRuleContext && !_integer.hasMatch(value.text.trim())) {
+      return Diagnostic._at('invalidOffset', value.start!);
+    }
+  }
+  // LRC has a colon before seconds. QRC and KRC use a millisecond pair.
+  if ((name == 'timeTag' || name == 'subtimeTag') &&
+      node.getChild(2)?.text == ':') {
+    final seconds = node.getChild(3);
+    if (seconds is TerminalNode) {
+      final value = int.tryParse(seconds.text ?? '');
+      if (value == null || value >= 60) {
+        return Diagnostic._at('invalidSeconds', seconds.symbol);
+      }
+    }
+  }
+  return null;
+}
+
+class LyricsParseResult {
+  /// The grammar used to parse this input, including the enhanced default.
+  final LyricsFormat format;
+  final Parser parser;
+  final ParserRuleContext tree;
+  final List<Diagnostic> diagnostics;
+
+  LyricsParseResult._(this.format, this.parser, this.tree, this.diagnostics);
+
+  /// Metadata and timed lines in source order, including recovered entries.
+  late final List<LyricsEntry> entries = List.unmodifiable(_readEntries(this));
+
+  Iterable<LyricsMetadata> get metadata => entries.whereType<LyricsMetadata>();
+  Iterable<LyricsLine> get lines => entries.whereType<LyricsLine>();
+  Iterable<LyricsTimestamp> get timestamps =>
+      lines.expand((line) => line.timestamps);
+  Iterable<LyricsTimestamp> get subtimestamps =>
+      lines.expand((line) => line.subtimestamps);
+
+  /// Returns occurrences in source order, including those in recovered lines.
+  Iterable<ParserRuleContext> contexts(String rule) =>
+      _walk(tree).where((node) => parser.ruleNames[node.ruleIndex] == rule);
+}
+
+Iterable<ParserRuleContext> _walk(ParserRuleContext node) sync* {
+  yield node;
+  for (final child in node.children ?? const <ParseTree>[]) {
+    if (child is ParserRuleContext) yield* _walk(child);
+  }
+}
+
+class _Errors extends BaseErrorListener {
+  final List<Diagnostic> diagnostics = [];
+
+  @override
+  void syntaxError(Recognizer recognizer, Object? offendingSymbol, int? line,
+      int charPositionInLine, String msg, RecognitionException? e) {
+    diagnostics
+        .add(Diagnostic('syntaxError', line ?? 1, charPositionInLine, msg));
+  }
+}
+
+/// Plain and enhanced LRC can coexist unless [LyricsFormat.normal] is forced.
+/// Line numbers start at one and columns at zero, as in ANTLR.
+LyricsParseResult parseLyrics(String source, {LyricsFormat? format}) {
+  final selected = format ?? LyricsFormat.enhanced;
+  // ANTLR advances its line counter only for LF.
+  final input =
+      InputStream.fromString(source.replaceAll(RegExp(r'\r(?!\n)'), '\n'));
+  final errors = _Errors();
+  CommonTokenStream tokens(Lexer lexer) {
+    lexer.removeErrorListeners();
+    lexer.addErrorListener(errors);
+    return CommonTokenStream(lexer);
+  }
+
+  LyricsParseResult parse(Parser parser, ParserRuleContext Function() root) {
+    parser.removeErrorListeners();
+    parser.addErrorListener(errors);
+    // Word clocks and recovery rules share long prefixes. Use ANTLR's fast
+    // prediction first, retrying with full context on a prediction error.
+    parser.interpreter!.predictionMode = PredictionMode.SLL;
+    var tree = root();
+    if (parser.numberOfSyntaxErrors != 0) {
+      parser.reset();
+      errors.diagnostics.clear();
+      parser.interpreter!.predictionMode = PredictionMode.LL;
+      tree = root();
+    }
+    for (final node in _walk(tree)) {
+      final name = parser.ruleNames[node.ruleIndex];
+      final issue = _messages.containsKey(name)
+          ? Diagnostic._at(name, node.start!)
+          : _valueIssue(name, node);
+      if (issue != null) errors.diagnostics.add(issue);
+    }
+    return LyricsParseResult._(
+        selected, parser, tree, List.unmodifiable(errors.diagnostics));
+  }
+
+  switch (selected) {
+    case LyricsFormat.normal:
+      final parser = LRCNormalParser(tokens(LRCNormalLexer(input)));
+      return parse(parser, parser.lrcFile);
+    case LyricsFormat.enhanced:
+      final parser = LRCEnhancedParser(tokens(LRCEnhancedLexer(input)));
+      return parse(parser, parser.lrcFile);
+    case LyricsFormat.walaoke:
+      final parser = WalaokeParser(tokens(WalaokeLexer(input)));
+      return parse(parser, parser.walaokeFile);
+    case LyricsFormat.qrc:
+      final parser = QRCParser(tokens(QRCLexer(input)));
+      return parse(parser, parser.qrcFile);
+    case LyricsFormat.krc:
+      final parser = KRCParser(tokens(KRCLexer(input)));
+      return parse(parser, parser.krcFile);
+  }
+}
+
+List<Diagnostic> detectAbnormalities(String source, {LyricsFormat? format}) =>
+    parseLyrics(source, format: format).diagnostics;

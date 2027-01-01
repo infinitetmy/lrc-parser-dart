@@ -3,3 +3,5 @@ export 'src/lrc_parser.dart' show LrcParser;
 export 'src/lrc_editor.dart' show LrcEditor;
 
 export 'src/model/lyrics_model.dart' show LrcType, LrcWord;
+
+export 'src/lyrics.dart';

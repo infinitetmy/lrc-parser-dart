@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.3
+
+*   Added `detectLyricsFormat` and `parseLyrics` for normal LRC, enhanced LRC, Walaoke, decoded QRC and decoded KRC.
+*   Added `detectAbnormalities` with line and column information for malformed tags, merged lines, invalid seconds and invalid offsets.
+*   Added source-order traversal of metadata, lines, timestamps and word segments. KRC words expose both relative offsets and absolute start times.
+*   Updated `LrcParser.parseTagsOnly` and `LrcParser.parseLyricsOnly` to recognize single-digit minutes.
+
 ## 0.0.2
 
 *   Lowered the minimum Dart SDK to 2.12.0, the first null-safe release supported by ANTLR 4.13.2.

@@ -1,4 +1,4 @@
-// Generated from LRCMixedParser.g4 by ANTLR 4.13.2
+// Generated from grammars/lrc/LRCMixedParser.g4 by ANTLR 4.13.2
 // ignore_for_file: unused_import, unused_local_variable, prefer_single_quotes
 import 'package:antlr4/antlr4.dart';
 
@@ -15,6 +15,34 @@ class LRCMixedParserBaseVisitor<T> extends ParseTreeVisitor<T> implements LRCMix
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
   @override
+  T? visitTimedLine(TimedLineContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitWordLevelTimeLine(WordLevelTimeLineContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitRepeatedTimeTag(RepeatedTimeTagContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitSubtimeTag(SubtimeTagContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitLyrics(LyricsContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitMissingWordClose(MissingWordCloseContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitIncompleteWordTag(IncompleteWordTagContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
   T? visitLrcFile(LrcFileContext ctx) => visitChildren(ctx);
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
@@ -27,15 +55,7 @@ class LRCMixedParserBaseVisitor<T> extends ParseTreeVisitor<T> implements LRCMix
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
   @override
-  T? visitIdLine(IdLineContext ctx) => visitChildren(ctx);
-  /// The default implementation returns the result of calling
-  /// [visitChildren] on [ctx].
-  @override
-  T? visitIdValue(IdValueContext ctx) => visitChildren(ctx);
-  /// The default implementation returns the result of calling
-  /// [visitChildren] on [ctx].
-  @override
-  T? visitWordLevelTimeLine(WordLevelTimeLineContext ctx) => visitChildren(ctx);
+  T? visitEmptyContentTimeLine(EmptyContentTimeLineContext ctx) => visitChildren(ctx);
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
   @override
@@ -43,11 +63,11 @@ class LRCMixedParserBaseVisitor<T> extends ParseTreeVisitor<T> implements LRCMix
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
   @override
-  T? visitEmptyContentTimeLine(EmptyContentTimeLineContext ctx) => visitChildren(ctx);
+  T? visitTimeTag(TimeTagContext ctx) => visitChildren(ctx);
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
   @override
-  T? visitTimeTag(TimeTagContext ctx) => visitChildren(ctx);
+  T? visitClockFields(ClockFieldsContext ctx) => visitChildren(ctx);
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
   @override
@@ -59,13 +79,61 @@ class LRCMixedParserBaseVisitor<T> extends ParseTreeVisitor<T> implements LRCMix
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
   @override
-  T? visitLyrics3(Lyrics3Context ctx) => visitChildren(ctx);
+  T? visitLineText(LineTextContext ctx) => visitChildren(ctx);
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
   @override
-  T? visitSubtimeTag(SubtimeTagContext ctx) => visitChildren(ctx);
+  T? visitLines(LinesContext ctx) => visitChildren(ctx);
   /// The default implementation returns the result of calling
   /// [visitChildren] on [ctx].
   @override
-  T? visitLyrics(LyricsContext ctx) => visitChildren(ctx);
+  T? visitLine(LineContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitEntry(EntryContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitIdLine(IdLineContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitIdValue(IdValueContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitNumericAnnotation(NumericAnnotationContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitNumber(NumberContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitAnnotation(AnnotationContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitMergedLine(MergedLineContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitExtraClosingBracket(ExtraClosingBracketContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitBrokenTag(BrokenTagContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitMissingClosingBracket(MissingClosingBracketContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitIncompleteTag(IncompleteTagContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitUnexpectedText(UnexpectedTextContext ctx) => visitChildren(ctx);
 }

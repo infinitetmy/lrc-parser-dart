@@ -1,40 +1,157 @@
 # Dart LRC Parser & Editor
 
-An ANTLR4-based Dart library for processing LRC lyrics files. This library supports parsing, validating, modifying, and exporting lyrics in **Normal** (line-level), **Extended** (word-level), and **Hybrid** formats.
+## Introduction
 
-## Features
+LRC is a text format that tells a music player when to display each line of
+lyrics. For example, `[00:05.50]Hello` means “show **Hello** at 5.5 seconds.”
 
-- **Parsing**: Handles mixed formats, duplicated tags, and overly precise timestamps.
-- **Validation**: Detects syntax errors, duplicate metadata keys, and logic errors.
-- **Editor**: A tool to:
-  - Shift timestamps.
-  - Scale playback speed (speed-up/slow-down).
-  - Add new lyrics (both simple and word-synced).
-  - Edit metadata with type safety.
-- **Flexible Export**: formatting options to output collapsed or linear LRC strings.
+`lrc_parser` lets you read these files in Dart or Flutter. You can use it to
+display a transcript, highlight words during playback, or fix lyrics that
+appear too early or too late.
+
+## Main features
+
+- Detect and read normal LRC, enhanced LRC, Walaoke, QRC and KRC.
+- Read the title, artist, lyric lines and individual word timings.
+- Find problems such as missing brackets and lines accidentally joined together.
+- Edit LRC metadata, shift timestamps, scale timings for a different playback speed and export LRC text.
 
 ## Installation
 
-The minimum SDK is Dart 2.12.0 (Flutter 2.0.0), matching antlr4 4.13.2.
-For word-level editing, pass a list of `LrcWord` objects to `wordParts`.
+You need Dart 2.12 or newer, or Flutter 2.0 or newer. The parser is included
+in the repository, so you can start without installing Java or ANTLR.
 
-1.  Add the ANTLR runtime to your `pubspec.yaml`.
+1. Clone this repository next to your app's folder.
+2. Add the following entry under `dependencies` in your app's `pubspec.yaml`.
+   Adjust the path if you cloned the repository elsewhere.
 
 ```yaml
 dependencies:
-  antlr4: 4.13.2
+  lrc_parser:
+    path: ../lrc-parser-dart
 ```
 
-2.  Import the statement in your project.
+3. Run `dart pub get` or `flutter pub get` in your app's folder.
+
+## Read your first lyrics
+
+Save this example as `bin/lyrics.dart` in your app and run `dart run bin/lyrics.dart`.
 
 ```dart
 import 'package:lrc_parser/lrc_parser.dart';
+
+void main() {
+  const source = '''
+[ti:Example]
+[ar:Sam]
+[00:01.00]First line
+[00:03.50]Second line
+''';
+
+  final lyrics = parseLyrics(source);
+
+  for (final tag in lyrics.metadata) {
+    print('${tag.key} = ${tag.value}');
+  }
+  for (final line in lyrics.lines) {
+    for (final time in line.timestamps) {
+      print('${time.start?.inMilliseconds} ms - ${line.text}');
+    }
+  }
+}
 ```
 
-## Build from source
+You should see this output.
 
-The generated Dart sources are included in Git. For normal development,
-run `dart pub get` and `dart test`.
+```text
+ti = Example
+ar = Sam
+1000 ms - First line
+3500 ms - Second line
+```
+
+The metadata keys `ti` and `ar` mean title and artist. A line can have several
+timestamps when the same words repeat. The inner loop prints each occurrence.
+
+## Read word timings
+
+Enhanced LRC uses angle brackets to mark when a word or phrase starts.
+`parseLyrics` reads both plain and enhanced LRC by default.
+
+```dart
+import 'package:lrc_parser/lrc_parser.dart';
+
+void main() {
+  final lyrics = parseLyrics('[00:01.00]<00:01.00>Hello <00:01.50>world');
+  for (final segment in lyrics.lines.first.segments) {
+    print('${segment.timestamp?.start?.inMilliseconds} ms - ${segment.text}');
+  }
+}
+```
+
+Here, “Hello” starts at 1 second and “world” at 1.5 seconds. A segment without
+its own timing has a null `timestamp`. Use `line.text` for the whole line.
+
+## Choose a format
+
+If you know the format, pass it explicitly, for example
+`parseLyrics(source, format: LyricsFormat.normal)`. Normal mode keeps angle
+brackets as text. If you're unsure, `detectLyricsFormat(source)` returns a
+format or `null` when there isn't enough information.
+
+| Format | Pass to `parseLyrics` | Example |
+| --- | --- | --- |
+| Normal LRC | `LyricsFormat.normal` | `[00:01.00]text` |
+| Enhanced LRC (default) | `LyricsFormat.enhanced` | `[00:01.00]one <00:01.50>two` |
+| Walaoke | `LyricsFormat.walaoke` | `[00:01.00]F: text` |
+| Decoded QRC | `LyricsFormat.qrc` | `[1000,500]text(1000,500)` |
+| Decoded KRC | `LyricsFormat.krc` | `[1000,500]<0,500,0>text` |
+
+QRC and KRC must already be decoded into text. Word start times are measured
+from the beginning of the track. KRC also exposes the original word offset.
+
+## Check for errors
+
+Read `lyrics.diagnostics` after parsing, or use `detectAbnormalities` directly.
+
+```dart
+import 'package:lrc_parser/lrc_parser.dart';
+
+void main() {
+  for (final issue in detectAbnormalities('[00:01.00]one[00:02.00]two')) {
+    print(issue); // 1:13 mergedLine (Expected a newline before this tag)
+  }
+}
+```
+
+Line numbers start at 1 and columns start at 0. In this example, insert a
+newline before the second timestamp.
+
+## Edit and save LRC
+
+If the lyrics appear half a second early, delay every line by 500 milliseconds.
+
+```dart
+import 'package:lrc_parser/lrc_parser.dart';
+
+void main() {
+  final file = LrcParser.parseString('[00:01.00]Hello');
+  final editor = LrcEditor.fromModel(file);
+  editor.shiftTime(Duration(milliseconds: 500));
+  print(editor.format()); // [00:01.50]Hello
+}
+```
+
+`editor.format()` returns a string you can save to an LRC file. See the
+[full example](example/example.dart) and [0.0.3 release notes](CHANGELOG.md#003).
+
+## For contributors
+
+Run `dart pub get` and `dart test` from the repository root. To include the
+shared grammar tests, run `git submodule update --init -- grammar` first.
+
+<details>
+<summary>Regenerate the Dart parser after changing the grammar</summary>
 
 To regenerate the parser without any local ANTLR artifacts, run the following
 from the repository root with Git, Java 11+, curl and sha256sum installed.
@@ -49,8 +166,12 @@ On macOS, use `shasum -a 256 -c -` in place of `sha256sum -c -`.
   jar=build/antlr-4.13.2-complete.jar
   curl -fsSL https://www.antlr.org/download/antlr-4.13.2-complete.jar -o "$jar"
   echo "eae2dfa119a64327444672aff63e9ec35a20180dc5b8090b7a6ab85125df4d76  $jar" | sha256sum -c -
-  (cd grammar && java -jar "../$jar" -Dlanguage=Dart -visitor -no-listener -o ../build/antlr LRCMixedLexer.g4 LRCMixedParser.g4)
-  cp build/antlr/LRCMixed*.dart lib/src/generated/
+  (cd grammar && java -jar "../$jar" -Dlanguage=Dart -visitor -no-listener \
+    -lib grammars/shared -Xexact-output-dir -o ../build/antlr \
+    grammars/*/*Lexer.g4 grammars/*/*Parser.g4)
+  for file in build/antlr/*.dart; do
+    expand -t 4 "$file" | sed -e 's/[[:space:]]*$//' -e '${/^$/d;}' > "lib/src/generated/${file##*/}"
+  done
   dart test
 )
 ```
@@ -59,118 +180,4 @@ The generator leaves `.tokens` and `.interp` files under the ignored `build/`
 directory. For an offline rebuild with dependencies and the submodule already
 available, use `dart pub get --offline` and skip the download if the jar is cached.
 
-## Usage
-
-### 1. Parsing LRC Content
-
-Use the `LrcParser` class to convert a raw string into an `LrcFile` object.
-
-```dart
-import 'package:lrc_parser/lrc_parser.dart';
-
-void main() {
-  const rawLrc = """
-[ti:Example Song]
-[ar:Artist Name]
-[00:10.00]Line one lyrics
-[00:15.00]<00:15.00>Kara <00:15.50>oke <00:16.00>Mode
-""";
-
-  // Parse the string
-  final lrcFile = LrcParser.parseString(rawLrc);
-
-  // Access Metadata
-  print("Title: ${lrcFile.title}");
-  print("Type: ${lrc.type}"); // LrcType.hybrid
-
-  // Access Lines
-  for (var line in lrcFile.lines) {
-    print("[${line.timestamp}] ${line.text}");
-
-    // Check for sub-timestamps
-    if (line.words.length > 1) {
-      print("  -> Details: ${line.words}");
-    }
-  }
-}
-```
-
-### 2. Error Handling
-
-The parser collects errors found in the `errors` list during the parsing process.
-
-```dart
-if (lrcFile.errors.isNotEmpty) {
-  print("--- Errors Detected ---");
-  for (var e in lrcFile.errors) {
-    // Example: Line 3: Timestamp precision too high...
-    print("Line ${e.line}: ${e.message} (Found: '${e.invalidCharacter}')");
-  }
-}
-```
-
-### 3. Editing with `LrcEditor`
-
-The `LrcEditor` allows you to modify an existing file or build one from scratch.
-
-```dart
-import 'package:lrc_parser/lrc_parser.dart';
-
-// Initialize from parsed model
-final editor = LrcEditor.fromModel(lrcFile);
-
-// OR Initialize empty
-// final editor = LrcEditor();
-
-// --- Editing Metadata ---
-editor.artist = "New Artist";
-editor.length = Duration(minutes: 3, seconds: 45); // Sets [length:03:45]
-editor.tool = "Testing"; // Sets [re:Testing]
-editor.addCustomTag("any", "hello the world");
-
-// --- Editing Lyrics ---
-
-// 1. Time Shifting: Delay song by 500ms
-editor.shiftTime(Duration(milliseconds: 500));
-
-// 2. Speed Scaling: Convert for 1.2x speed (shorter durations)
-editor.scaleTime(1 / 1.2);
-
-// 3. Adding a new Standard Line
-editor.addLyricsLine(
-  timestamp: Duration(seconds: 20),
-  text: "New standard line inserted chronologically"
-);
-
-// 4. Adding a new Word-Synced Line
-editor.addLyricsLine(
-  timestamp: Duration(seconds: 25),
-  wordParts: [
-    LrcWord(timestamp: Duration(seconds: 25), text: "Sin"),
-    LrcWord(timestamp: Duration(milliseconds: 25500), text: "gle"),
-    LrcWord(timestamp: Duration(seconds: 26), text: " Word"),
-  ]
-);
-```
-
-### 4. Exporting / Saving
-
-Convert the edited content back to a string.
-
-```dart
-// Standard Output
-String output = editor.format();
-
-// Collapsed Output
-// Merges identical lines (e.g. [00:10][00:20]Chorus)
-String compactOutput = editor.format(isCollapsed: true);
-
-print(compactOutput);
-```
-
-## Detail
-### Parser
-
-The core parsing logic of this library is built using **ANTLR4**.
-
-The files inside `lib/src/generated` are **generated** from the grammar files from another repository.
+</details>

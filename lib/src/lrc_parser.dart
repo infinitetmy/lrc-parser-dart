@@ -7,6 +7,10 @@ import 'lrc_error_listener.dart';
 import 'model/list_token_source.dart' as token_source;
 
 class LrcParser {
+  static bool _startsTime(int type) =>
+      type == LRCMixedParser.TOKEN_TIME_NUM ||
+      type == LRCMixedParser.TOKEN_DIGIT;
+
   /// Parses a raw LRC string and returns an [LrcFile] object.
   ///
   /// This method handles the setup of the Lexer, Parser, Error Listeners,
@@ -77,7 +81,7 @@ class LrcParser {
         headerTokens.add(token); // Add the '['
         final next = lexer.nextToken(); // Lex the next one
 
-        if (next.type == LRCMixedParser.TOKEN_TIME_NUM) {
+        if (_startsTime(next.type)) {
           // Found lyrics! Stop here.
           // We do NOT add 'next' to headerTokens because we want the parser
           // to see a valid stream that ends here, or just enough to parse IDs.
@@ -133,7 +137,7 @@ class LrcParser {
     if (allTokens != null) {
       for (int i = 0; i < allTokens.length - 1; i++) {
         if (allTokens[i].type == LRCMixedParser.TOKEN_TAG_OPEN &&
-            allTokens[i + 1].type == LRCMixedParser.TOKEN_TIME_NUM) {
+            _startsTime(allTokens[i + 1].type)) {
           startIndex = i;
           break;
         }
