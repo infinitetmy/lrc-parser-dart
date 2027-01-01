@@ -512,18 +512,22 @@ final result = parseLyrics(source,
     strategy: LyricsParseStrategy.recordLocal);
 final timeline = LyricsTimeline.fromLines(result.lines);
 if (result.strategy == LyricsParseStrategy.document) {
-  // Full parser was used instead, for example when recovery was needed.
+  // Full parser was used instead, e.g. for unsupported syntax recovery.
 }
 ```
 
 For normal or enhanced LRC, this opt-in strategy uses the generated ANTLR
-parser independently on each physical record, requires complete token
-consumption, and extracts the same immutable models with original source
-coordinates. It avoids expensive prediction across a long document and does
-not retain a tree per record. The default document strategy is unchanged.
+lexer and parser with bounded token streams for each physical record. The
+recognizers are reused, each record must consume all its tokens, and the
+original source coordinates and immutable model are retained. Trees are
+released after each record. The default document strategy is unchanged.
 
-Syntax errors, grammar recovery rules and invalid timestamp/offset values
-cause the existing full-document parser to handle the input instead.
+Explicit grammar recovery rules (missing delimiters, merged lines, etc.)
+and invalid timestamp/offset values now produce diagnostics locally without
+reparsing unrelated lines. This is recovery, not source rewriting; use
+`repairLyrics` for opt-in corrections. Unexpected lexer/parser syntax
+errors or unconsumed tokens still fall back to the original full-document
+parser, rather than returning ambiguous partial results.
 Walaoke, QRC and KRC keep their existing document parser. Metadata-only
 scope continues to use the existing selective metadata parser; lyrics-only
 scope uses record-local parsing of the selected records. The handwritten

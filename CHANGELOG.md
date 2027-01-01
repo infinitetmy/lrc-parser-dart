@@ -1,10 +1,12 @@
+# Changelog
+
 ## 0.0.6
 
 - Add opt-in `repairLyrics` with safe structural repairs, explicit best-effort clock rollover and ANTLR revalidation.
 - Expose replayable source edits and original/remaining diagnostics without changing existing parser defaults.
 - Keep ambiguous timing, native subtitle markup and unrepairable structures intact.
-
-# Changelog
+- Reuse ANTLR lexer/parser in record-local parsing and preserve grammar diagnostics per record; unexpected syntax recovery still falls back to full-document parsing.
+- Add deterministic malformed-input parity tests and synthetic performance benchmark.
 
 ## 0.0.5
 
