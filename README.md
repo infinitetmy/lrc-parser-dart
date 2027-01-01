@@ -14,7 +14,8 @@ appear too early or too late.
 - Detect, read and convert normal LRC, enhanced LRC, Walaoke, decoded QRC/KRC, SRT, WebVTT and text ASS/SSA.
 - Read the title, artist, lyric lines and individual word timings.
 - Find problems such as missing brackets and lines accidentally joined together.
-- Edit LRC metadata, shift timestamps, scale timings for a different playback speed and export LRC text.
+- Edit lyrics from scratch or from an existing parsed document, including metadata, cue/word timing, text, and all eight supported output formats.
+- Shift or scale timings, collapse eligible repeated LRC timestamps, or expand occurrences into separate lines. The legacy LRC editor remains available.
 - Read exact raw physical records, subtitle styling and markup separately from parsed cues.
 
 ## Installation
@@ -255,6 +256,126 @@ Duration-aware subtitle line selection remains O(log L) per update, including
 overlaps and gaps. No full-file traversal or parse is needed per playback tick.
 
 Run `dart run benchmark/traversal.dart /path/to/input.lrc` to measure your file.
+
+## Create and edit typed lyrics (0.0.5)
+
+The legacy `LrcEditor` still works. For a document spanning any supported
+format, use the new mutable `LyricsDocumentEditor`:
+
+```dart
+final editor = LyricsDocumentEditor(format: LyricsFormat.normal);
+editor.upsertMetadata('ti', 'Example');
+editor.addLine(start: Duration(seconds: 10), text: 'Hello');
+editor.addLine(start: Duration(seconds: 30), text: 'Hello');
+
+// Snapshots are immutable; later editor changes do not modify this one.
+final snapshot = editor.snapshot();
+editor.shiftCueBy(1, Duration(seconds: 2));
+final result = editor.serialize(collapseRepeatedLrc: true);
+if (result.isSuccess) {
+  print(result.output); // [ti:Example], one line with starts at 10s and 32s
+} else {
+  for (final issue in result.issues) {
+    print(issue.message);
+  }
+}
+```
+
+For an existing valid source, open
+`LyricsDocumentEditor.fromSource(source, format: format)`. Invalid/recovered
+source, invalid original timing, and a wrapped QRC envelope that cannot fit
+the editable model raise `LyricsDocumentException` with diagnostics; use
+the raw reader below to preserve or repair the original. The model editor
+works with ordered semantic entries, not arbitrary original formatting.
+
+- Metadata: `addMetadata`, `insertMetadata`, `upsertMetadata`,
+  `replaceMetadata`, `removeMetadata` and `removeMetadataAt`. Upsert
+  replaces the first exact key; remove by key removes all exact matches.
+- Cues: `addLine`, `addCue`, `insertCue`, `replaceCue`,
+  `updateCue` and `removeCueAt`. The metadata and cue indices are
+  zero-based within their filtered lists, not physical file line numbers.
+- Text: `replaceCueText` changes untimed-word text. For timed words,
+  use `updateCue(segments: ...)` with explicit replacement clocks; the
+  editor refuses to silently erase word timings.
+- Timing: `updateCue(timestamps: ...)` replaces absolute leading timestamps
+  and durations without moving the word clocks. `shiftCueBy` shifts that
+  cue and its word clocks together; `shiftBy` shifts the whole document.
+  `scaleBy` scales absolute clocks, durations and relative offsets.
+  A failed timing transformation leaves the original entries unchanged.
+
+For word timing, create each segment explicitly. Empty-text timed segments
+can mark the end of highlighting:
+
+```dart
+final timed = LyricsDocumentEditor(format: LyricsFormat.enhanced);
+timed.addLine(start: Duration(seconds: 1), segments: [
+  LyricsSegment.create('First', timestamp: LyricsTimestamp.create(
+      start: Duration(seconds: 1))),
+  LyricsSegment.create(' phrase', timestamp: LyricsTimestamp.create(
+      start: Duration(milliseconds: 1500))),
+  LyricsSegment.create('', timestamp: LyricsTimestamp.create(
+      start: Duration(seconds: 2))),
+]);
+final enhanced = timed.serialize();
+```
+
+Use `LyricsLine.create` for multiple leading clocks and/or explicit
+`LyricsTimestamp.create`, `LyricsSegment.create` and
+`LyricsMetadata.create` to construct immutable model records directly.
+`LyricsDocument` is an immutable ordered snapshot;
+`serializeLyricsEntries` serializes explicit records without reparsing a
+source string; `validateLyricsEntries` reports typed clock/model issues.
+
+### Serialize, collapse or expand
+
+The editor uses the existing strict format converter. The default preserves
+the model's existing repeated headers. `collapseRepeatedLrc: true` groups
+only adjacent eligible normal/enhanced/Walaoke cues with identical content,
+speaker and relative word starts; it does not cross other cues or metadata,
+or collapse information that would be lost. For linear output instead:
+
+```dart
+final linear = editor.snapshot().expandedOccurrences().serialize();
+```
+
+This produces a typed snapshot with one leading timestamp per occurrence in
+original entry order, moving each repeated occurrence's word clocks by
+the corresponding relative offset while retaining explicit durations and
+terminal markers.
+
+Choose the destination with `serialize(to: LyricsFormat.srt)` or another
+supported format. For example, construct an interval cue from scratch:
+
+```dart
+final subtitles = LyricsDocumentEditor(format: LyricsFormat.srt);
+subtitles.addLine(
+    start: Duration(seconds: 1),
+    duration: Duration(seconds: 2),
+    text: '<i>Example</i>');
+final srt = subtitles.serialize();
+```
+
+| Output format | Timing and preservation |
+| --- | --- |
+| Normal LRC | Line starts, metadata, eligible repeated headers. |
+| Enhanced LRC | Line and word starts, including terminal markers, eligible repeated headers. |
+| Walaoke | Line starts and supported speaker prefixes. |
+| Decoded QRC | Explicit durations for line and timed words; decoded text output. |
+| Decoded KRC | Explicit durations and KRC word flags; absolute starts give relative word offsets. |
+| SRT | Positive cue intervals and representable cue identifiers/settings. |
+| WebVTT | Positive cue intervals, native header/blocks and supported cue fields. |
+| ASS/SSA | Positive cue intervals, representable native headers/format/style and event fields; new documents use a canonical default header. |
+
+Serialization is canonical, not a byte-for-byte file editor. Native modeled
+markup and fields can survive same-format serialization where the target
+can reparse the same model. Arbitrary formatting, comments or unmodeled
+envelopes should be handled using the raw-source API below. Cross-format
+markup translation is not automatic. The converter never invents missing
+line/word durations or KRC flags; provide them explicitly or via the
+documented resolvers. Inspect `result.issues` for errors or warnings.
+Loss is rejected by default; opt into supported loss with
+`LyricsLossPolicy.allow`. Invalid timing and unrepresentable output still
+fail rather than silently changing data.
 
 ## Read and preserve raw source records
 

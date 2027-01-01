@@ -13,6 +13,11 @@ Map<String, String> _orderedAttributes(Map<String, String> attrs) {
 // karaoke controls.
 String? _subtitleTextForTarget(_Converter c, LyricsLine line) {
   var text = line.text;
+  if (c.from == c.to && _isSubtitle(c.from)) {
+    return c.to == LyricsFormat.ass
+        ? text.replaceAll(RegExp(r'\r\n?|\n'), r'\N')
+        : text;
+  }
   if (c.from == LyricsFormat.ass) {
     if (text.contains(RegExp(r'\{\\[^}]*\}|\\[nh]'))) {
       c.issue(LyricsConversionIssueCode.unsupportedMarkup,
@@ -50,12 +55,47 @@ class _SubtitleWriter {
   final List<String> output;
   final List<Object?> expected;
   int counter = 0;
+  bool nativeAss = false;
+  bool vttHeaderOpen = false;
+  String assSection = '';
+  List<String>? assFields;
+  bool get sameFormat => c.from == c.to;
+  static const assDefaults = <String, String>{
+    'layer': '0',
+    'style': 'Default',
+    'name': '',
+    'marginl': '0',
+    'marginr': '0',
+    'marginv': '0',
+    'effect': '',
+    'marked': 'Marked=0',
+  };
+  static const canonicalFields = <String>[
+    'layer',
+    'start',
+    'end',
+    'style',
+    'name',
+    'marginl',
+    'marginr',
+    'marginv',
+    'effect',
+    'text'
+  ];
   _SubtitleWriter(this.c, this.output, this.expected);
 
-  void begin() {
+  void begin(Iterable<LyricsEntry> entries) {
+    nativeAss = sameFormat &&
+        c.to == LyricsFormat.ass &&
+        entries
+            .whereType<LyricsMetadata>()
+            .any((e) => e.key.startsWith('ass.'));
     if (c.to == LyricsFormat.webvtt) {
-      output.add('WEBVTT\n');
+      output.add('WEBVTT');
+      vttHeaderOpen = true;
     } else if (c.to == LyricsFormat.ass) {
+      if (nativeAss) return;
+      assFields = canonicalFields;
       const rows = <List<String>>[
         ['ass.section', '[Script Info]'],
         ['ass.property', 'ScriptType: v4.00+'],
@@ -81,7 +121,76 @@ class _SubtitleWriter {
     }
   }
 
+  void _flushVttHeader() {
+    if (vttHeaderOpen) {
+      output.add('');
+      vttHeaderOpen = false;
+    }
+  }
+
+  void finish() => _flushVttHeader();
+
+  // Retain native metadata records in their original model order. Final
+  // target parsing verifies that moving or editing a record is representable.
+  bool metadata(LyricsMetadata entry) {
+    if (!sameFormat) return false;
+    if (c.to == LyricsFormat.webvtt &&
+        entry.key == 'webvtt.header' &&
+        vttHeaderOpen) {
+      output.add(entry.value);
+      expected.add(['metadata', entry.key, entry.value]);
+      return true;
+    }
+    if (c.to == LyricsFormat.webvtt && entry.key == 'webvtt.block') {
+      _flushVttHeader();
+      output.add(entry.value + '\n');
+      expected.add(['metadata', entry.key, entry.value]);
+      return true;
+    }
+    const assKeys = {
+      'ass.section',
+      'ass.format',
+      'ass.property',
+      'ass.comment',
+      'ass.raw'
+    };
+    if (nativeAss && assKeys.contains(entry.key)) {
+      final value = entry.value;
+      if (entry.key == 'ass.section') {
+        assSection = value
+            .trim()
+            .replaceFirst('[', '')
+            .replaceFirst(']', '')
+            .trim()
+            .toLowerCase();
+        assFields = null;
+      }
+      if (entry.key == 'ass.format' && assSection == 'events') {
+        final colon = value.indexOf(':');
+        if (colon >= 0) {
+          final fields = value
+              .substring(colon + 1)
+              .split(',')
+              .map((e) => e.trim().toLowerCase())
+              .toList();
+          if (fields.isNotEmpty &&
+              fields.last == 'text' &&
+              fields.contains('start') &&
+              fields.contains('end') &&
+              fields.toSet().length == fields.length) {
+            assFields = fields;
+          }
+        }
+      }
+      output.add(value);
+      expected.add(['metadata', entry.key, value]);
+      return true;
+    }
+    return false;
+  }
+
   void line(LyricsLine line) {
+    _flushVttHeader();
     if (line.singer != null) {
       c.issue(LyricsConversionIssueCode.droppedSpeaker,
           'Subtitle writer has no Walaoke speaker field.',
@@ -97,7 +206,16 @@ class _SubtitleWriter {
     if (text == null) return;
     final attrs = line.attributes;
     for (final key in attrs.keys) {
-      if (key != 'cue.identifier' || c.to == LyricsFormat.ass) {
+      final nativeSettings = sameFormat &&
+          key == 'cue.settings' &&
+          (c.to == LyricsFormat.srt || c.to == LyricsFormat.webvtt);
+      final nativeAssField = sameFormat &&
+          c.to == LyricsFormat.ass &&
+          key.startsWith('ass.') &&
+          (assFields?.contains(key.substring(4)) ?? false);
+      if (!nativeSettings &&
+          !nativeAssField &&
+          (key != 'cue.identifier' || c.to == LyricsFormat.ass)) {
         c.issue(LyricsConversionIssueCode.droppedCueAttribute,
             'Target cannot retain cue attribute: ' + key,
             loss: true, line: line.line, column: line.column);
@@ -132,17 +250,35 @@ class _SubtitleWriter {
       final targetAttrs = <String, String>{};
       final begin = _clock(start), finish = _clock(end);
       if (c.to == LyricsFormat.ass) {
-        targetAttrs.addAll({
-          'ass.layer': '0',
-          'ass.style': 'Default',
-          'ass.name': '',
-          'ass.marginl': '0',
-          'ass.marginr': '0',
-          'ass.marginv': '0',
-          'ass.effect': '',
-        });
-        output.add(
-            'Dialogue: 0,' + begin + ',' + finish + ',Default,,0,0,0,,' + text);
+        final fields = assFields;
+        if (fields == null) {
+          c.at(LyricsConversionIssueCode.unsupportedFormat,
+              'ASS cue requires a valid Events Format declaration.', t);
+          continue;
+        }
+        final values = <String>[];
+        for (final field in fields) {
+          if (field == 'start') {
+            values.add(begin);
+          } else if (field == 'end') {
+            values.add(finish);
+          } else if (field == 'text') {
+            values.add(text);
+          } else {
+            final key = 'ass.' + field;
+            final value =
+                (sameFormat ? attrs[key] : null) ?? assDefaults[field];
+            if (value == null || value.contains(RegExp(r'[\r\n,]'))) {
+              c.at(LyricsConversionIssueCode.unsupportedFormat,
+                  'Missing or unrepresentable ASS event field: ' + field, t);
+              break;
+            }
+            targetAttrs[key] = value;
+            values.add(value);
+          }
+        }
+        if (values.length != fields.length) continue;
+        output.add('Dialogue: ' + values.join(','));
       } else {
         var id = attrs['cue.identifier'];
         if (c.to == LyricsFormat.srt) {
@@ -157,9 +293,11 @@ class _SubtitleWriter {
           id ??= counter.toString();
         }
         if (id != null) targetAttrs['cue.identifier'] = id;
+        final settings = sameFormat ? attrs['cue.settings'] : null;
+        if (settings != null) targetAttrs['cue.settings'] = settings;
         final payload = <String>[
           if (id != null) id,
-          begin + ' --> ' + finish,
+          begin + ' --> ' + finish + (settings == null ? '' : ' ' + settings),
           if (text.isNotEmpty) text,
           ''
         ];

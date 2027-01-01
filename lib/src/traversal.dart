@@ -17,6 +17,10 @@ class LyricsMetadata extends LyricsEntry {
   final String value;
 
   LyricsMetadata._(Token start, this.key, this.value) : super._(start);
+
+  /// Creates a metadata record for a model-based editor.
+  LyricsMetadata.create(this.key, this.value, {int line = 1, int column = 0})
+      : super._position(line, column);
 }
 
 class LyricsLine extends LyricsEntry {
@@ -38,6 +42,47 @@ class LyricsLine extends LyricsEntry {
         segments = List.unmodifiable(segments),
         attributes = Map.unmodifiable(attributes),
         super._(start);
+
+  /// Creates an immutable cue without requiring a parser context.
+  LyricsLine.create(
+      {required Iterable<LyricsTimestamp> timestamps,
+      Iterable<LyricsSegment> segments = const [],
+      this.singer,
+      Map<String, String> attributes = const {},
+      int line = 1,
+      int column = 0})
+      : timestamps = List.unmodifiable(timestamps),
+        segments = List.unmodifiable(segments),
+        attributes = Map.unmodifiable(attributes),
+        super._position(line, column);
+
+  /// Convenience constructor for one occurrence and either plain or timed text.
+  factory LyricsLine.cue(
+      {required Duration start,
+      Duration? duration,
+      String? text,
+      Iterable<LyricsSegment>? segments,
+      String? singer,
+      Map<String, String> attributes = const {},
+      int line = 1,
+      int column = 0}) {
+    if (text != null && segments != null) {
+      throw ArgumentError('Supply either text or segments, not both.');
+    }
+    return LyricsLine.create(
+        timestamps: [
+          LyricsTimestamp.create(
+              start: start, duration: duration, line: line, column: column)
+        ],
+        segments: segments ??
+            (text == null || text.isEmpty
+                ? const []
+                : [LyricsSegment.create(text)]),
+        singer: singer,
+        attributes: attributes,
+        line: line,
+        column: column);
+  }
 
   LyricsLine._scanned(
       int row, int col, List<LyricsTimestamp> times, List<LyricsSegment> parts)
@@ -69,6 +114,9 @@ class LyricsSegment {
   final LyricsTimestamp? timestamp;
 
   LyricsSegment._(this.text, [this.timestamp]);
+
+  /// Constructs literal or explicitly timed text, including empty clock markers.
+  LyricsSegment.create(this.text, {this.timestamp});
 }
 
 class LyricsTimestamp {
@@ -91,6 +139,17 @@ class LyricsTimestamp {
 
   /// Third numeric field of a KRC word timestamp.
   final int? flag;
+
+  /// Constructs a typed clock. No duration, flag or offset is inferred.
+  /// Source [raw] is empty because no original token exists.
+  LyricsTimestamp.create(
+      {required this.start,
+      this.duration,
+      this.offset,
+      this.flag,
+      this.line = 1,
+      this.column = 0})
+      : raw = '';
 
   LyricsTimestamp._scanned(this.line, this.column, this.raw, this.start)
       : duration = null,

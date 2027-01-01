@@ -87,6 +87,35 @@ LyricsConversionResult convertLyrics(
       krcWordFlag,
     ).convert(source);
 
+/// Serializes an existing typed model through the same validation, writers,
+/// loss policy and target grammar verification as string conversion.
+/// [from] identifies the model's text/metadata semantics, not a raw document.
+/// Same-format model serialization is canonical, not a raw-source round trip.
+LyricsConversionResult serializeLyricsEntries(
+  Iterable<LyricsEntry> entries, {
+  required LyricsFormat from,
+  required LyricsFormat to,
+  LyricsLossPolicy lossPolicy = LyricsLossPolicy.reject,
+  LyricsDurationResolver? lineDuration,
+  LyricsWordDurationResolver? wordDuration,
+  int? krcWordFlag,
+}) =>
+    _Converter(from, to, lossPolicy, lineDuration, wordDuration, krcWordFlag)
+        .serialize(entries);
+
+/// Checks typed timing fields when opening an edit or building a document.
+/// Use [checkOriginalTimestamps] only for unchanged parser output; occurrence
+/// expansion preserves raw source spellings while shifting the typed times.
+List<LyricsConversionIssue> validateLyricsEntries(Iterable<LyricsEntry> entries,
+    {required LyricsFormat format,
+    bool checkOriginalTimestamps = false,
+    LyricsLossPolicy lossPolicy = LyricsLossPolicy.reject}) {
+  final converter = _Converter(format, format, lossPolicy, null, null, null);
+  converter._validateEntries(entries,
+      checkRaw: checkOriginalTimestamps, canonicalizing: true);
+  return List.unmodifiable(converter.issues);
+}
+
 class _Converter {
   final LyricsFormat from, to;
   final LyricsLossPolicy policy;
@@ -182,7 +211,7 @@ class _Converter {
     }
     if (hasErrors) return LyricsConversionResult._(null, issues);
     try {
-      _validateSource(parsed);
+      _validateEntries(parsed.entries, checkRaw: true);
     } catch (_) {
       issue(
         LyricsConversionIssueCode.invalidSource,
@@ -192,9 +221,26 @@ class _Converter {
     if (hasErrors) return LyricsConversionResult._(null, issues);
     // An identity conversion is not a normalization operation.
     if (from == to) return LyricsConversionResult._(source, issues);
+    return _writeEntries(parsed.entries);
+  }
+
+  LyricsConversionResult serialize(Iterable<LyricsEntry> entries) {
+    final model = List<LyricsEntry>.of(entries);
+    if (!_supported(from) || !_supported(to)) {
+      issue(LyricsConversionIssueCode.unsupportedFormat,
+          'No conversion writer for this format.');
+      return LyricsConversionResult._(null, issues);
+    }
+    _validateEntries(model, checkRaw: false, canonicalizing: true);
+    if (hasErrors) return LyricsConversionResult._(null, issues);
+    return _writeEntries(model);
+  }
+
+  LyricsConversionResult _writeEntries(Iterable<LyricsEntry> entries) {
+    final lines = entries.whereType<LyricsLine>();
     if (!durationTarget) {
-      _checkOverlaps(parsed.lines.expand((l) => l.timestamps));
-      for (final line in parsed.lines) {
+      _checkOverlaps(lines.expand((l) => l.timestamps));
+      for (final line in lines) {
         _checkOverlaps(line.subtimestamps);
       }
     }
@@ -202,10 +248,12 @@ class _Converter {
     final expected = <Object?>[];
     final subtitleWriter =
         subtitleTarget ? _SubtitleWriter(this, output, expected) : null;
-    subtitleWriter?.begin();
-    for (final e in parsed.entries) {
+    subtitleWriter?.begin(entries);
+    for (final e in entries) {
       if (e is LyricsMetadata) {
-        if (subtitleTarget || _isSubtitle(from)) {
+        if (subtitleWriter != null && subtitleWriter.metadata(e)) {
+          continue;
+        } else if (subtitleTarget || _isSubtitle(from)) {
           issue(LyricsConversionIssueCode.droppedMetadata,
               'Target cannot retain source metadata: ' + e.key,
               loss: true, line: e.line, column: e.column);
@@ -231,6 +279,7 @@ class _Converter {
         );
       }
     }
+    subtitleWriter?.finish();
     if (hasErrors) return LyricsConversionResult._(null, issues);
     final text = output.join('\n');
     try {
@@ -258,7 +307,8 @@ class _Converter {
   // Catch representational overflow and other bad values before even an
   // identity conversion can return success. Compare raw fields to the model
   // using BigInt so native Duration/int wraparound cannot hide an error.
-  void _validateSource(LyricsParseResult parsed) {
+  void _validateEntries(Iterable<LyricsEntry> entries,
+      {required bool checkRaw, bool canonicalizing = false}) {
     BigInt? value(String s) => BigInt.tryParse(s);
     final lrcClock = RegExp(r'^(?:\[|<)(\d+):(\d+)\.(\d+)(?:\]|>)$');
     final msClock = RegExp(r'^(?:\[|<|\()(\d+),(\d+)(?:,(\d+))?(?:\]|>|\))$');
@@ -273,7 +323,17 @@ class _Converter {
           start >= 0 &&
           (duration == null || duration >= 0 && start + duration >= start) &&
           (offset == null || offset >= 0);
-      final clock = lrcClock.firstMatch(t.raw);
+      final rawClock = lrcClock.firstMatch(t.raw);
+      final rawFraction = rawClock?[3];
+      if ((from != to || canonicalizing) &&
+          rawFraction != null &&
+          rawFraction.length > 6 &&
+          rawFraction.substring(6).contains(RegExp('[1-9]'))) {
+        at(LyricsConversionIssueCode.precisionLoss,
+            'Source fractional precision exceeds microseconds.', t,
+            loss: true);
+      }
+      final clock = checkRaw ? rawClock : null;
       if (clock != null) {
         final m = value(clock[1]!);
         final s = value(clock[2]!);
@@ -284,18 +344,8 @@ class _Converter {
             s != null &&
             fraction != null &&
             m * sixty + s * million + fraction == BigInt.from(start!);
-        if (from != to &&
-            f.length > 6 &&
-            f.substring(6).contains(RegExp('[1-9]'))) {
-          at(
-            LyricsConversionIssueCode.precisionLoss,
-            'Source fractional precision exceeds microseconds.',
-            t,
-            loss: true,
-          );
-        }
       } else {
-        final ms = msClock.firstMatch(t.raw);
+        final ms = checkRaw ? msClock.firstMatch(t.raw) : null;
         if (ms != null) {
           final first = value(ms[1]!);
           final second = value(ms[2]!);
@@ -320,6 +370,13 @@ class _Converter {
           }
         }
       }
+      if (!checkRaw && offset != null) {
+        valid = valid &&
+            line?.start != null &&
+            start != null &&
+            BigInt.from(line!.start!.inMicroseconds) + BigInt.from(offset) ==
+                BigInt.from(start);
+      }
       if (!valid) {
         at(
           LyricsConversionIssueCode.invalidTiming,
@@ -329,7 +386,7 @@ class _Converter {
       }
     }
 
-    for (final l in parsed.lines) {
+    for (final l in entries.whereType<LyricsLine>()) {
       if (l.timestamps.isEmpty) {
         issue(
           LyricsConversionIssueCode.invalidTiming,
@@ -354,7 +411,7 @@ class _Converter {
     final sorted = timestamps
         .where((t) => t.start != null && t.duration != null)
         .toList()
-      ..sort((a, b) => a.start!.compareTo(b.start!));
+          ..sort((a, b) => a.start!.compareTo(b.start!));
     int? latestEnd;
     for (final t in sorted) {
       final start = t.start!.inMicroseconds;
