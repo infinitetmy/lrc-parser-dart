@@ -375,3 +375,50 @@ All grammar definitions are shared and target-independent. The repository
 adds portable SRT, WebVTT and ASS/SSA grammars and their ANTLR-generated Dart
 parsers, using the same version and generation procedure as the earlier
 formats.
+
+## Shared grammar regression tests
+
+The grammar submodule contains `test/subtitle_cases.json`, a synthetic,
+cross-format fixture catalogue covering positive, boundary and negative
+cases for all eight formats. The dedicated test checks both generated ANTLR
+grammars and the public Dart parser, including normalized text, timestamps,
+source positions, diagnostics, overflow-conversion errors, and parity of
+document/record-local parsing and metadata/lyrics scopes.
+
+From the Dart repository root:
+
+```sh
+git submodule update --init --recursive
+dart pub get
+
+# All 111 shared grammar cases plus catalogue coverage
+dart test test/shared_grammar_fixture_test.dart --reporter expanded
+
+# One format, all categories
+dart test test/shared_grammar_fixture_test.dart --name '^srt / '
+
+# One format's negative or boundary cases
+dart test test/shared_grammar_fixture_test.dart --name '^srt / negative /'
+dart test test/shared_grammar_fixture_test.dart --name '^enhanced / boundary /'
+
+# Every format separately
+for f in normal enhanced walaoke qrc krc srt webvtt ass; do
+  dart test test/shared_grammar_fixture_test.dart --name "^$f / "
+done
+
+# All repository tests, including conversion and timeline tests
+dart test --reporter expanded
+```
+
+A structurally recognized input may still be invalid. For example, LRC
+`[00:60.00]Example` fits the grammar but the Dart consumer reports
+`invalidSeconds`; malformed SRT separators produce native ANTLR syntax
+errors. Recovery-rule matches, consumer diagnostics and syntax errors are
+distinct fixture outcomes. ASS includes the SSA event-layout subset, not a
+style renderer. The catalogue is representative regression coverage, not
+an exhaustive proof for every possible string.
+
+The shared test explicitly skips with a submodule-initialization message if
+the fixture is absent. Run it from the repository checkout with the grammar
+submodule initialized; generated package sources alone do not contain the
+fixture catalogue.
