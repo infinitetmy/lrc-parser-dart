@@ -5,6 +5,8 @@ abstract class LyricsEntry {
   final int line;
   final int column;
 
+  LyricsEntry._position(this.line, this.column);
+
   LyricsEntry._(Token start)
       : line = start.line ?? 1,
         column = start.charPositionInLine;
@@ -30,6 +32,13 @@ class LyricsLine extends LyricsEntry {
       : timestamps = List.unmodifiable(timestamps),
         segments = List.unmodifiable(segments),
         super._(start);
+
+  LyricsLine._scanned(
+      int row, int col, List<LyricsTimestamp> times, List<LyricsSegment> parts)
+      : timestamps = List.unmodifiable(times),
+        segments = List.unmodifiable(parts),
+        singer = null,
+        super._position(row, col);
 
   String get text => segments.map((segment) => segment.text).join();
 
@@ -63,6 +72,11 @@ class LyricsTimestamp {
 
   /// Third numeric field of a KRC word timestamp.
   final int? flag;
+
+  LyricsTimestamp._scanned(this.line, this.column, this.raw, this.start)
+      : duration = null,
+        offset = null,
+        flag = null;
 
   LyricsTimestamp._(ParserRuleContext tag, this.start,
       {this.duration, this.offset, this.flag})

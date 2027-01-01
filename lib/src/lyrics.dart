@@ -12,6 +12,8 @@ import 'generated/WalaokeLexer.dart';
 import 'generated/WalaokeParser.dart';
 
 part 'traversal.dart';
+part 'scanner.dart';
+part 'timeline.dart';
 
 enum LyricsFormat { normal, enhanced, walaoke, qrc, krc }
 

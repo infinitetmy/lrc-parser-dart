@@ -181,3 +181,31 @@ directory. For an offline rebuild with dependencies and the submodule already
 available, use `dart pub get --offline` and skip the download if the jar is cached.
 
 </details>
+
+## Traverse without a full parse tree
+
+For well-formed **normal or enhanced LRC**, iterate once to import/search, or
+build an index once and reuse a cursor during playback:
+
+```dart
+for (final line in LyricsScanner(source).lines.take(10)) {
+  print(line.text);
+}
+final timeline = LyricsTimeline.fromSource(source);
+final lineAtSeek = timeline.at(const Duration(seconds: 35));
+final cursor = timeline.cursor(); // keep across playback ticks
+final currentLine = cursor.update(position);
+final currentWord = cursor.word; // null if no active explicit word
+```
+
+The scanner is linear and lazy; it does not attempt ANTLR error recovery.
+Index building costs O(L log L + Σ W log W) for L line clocks and W word
+clocks per line; repeated lines share their word index. Seeks take O(log L)
+plus O(log W) for words. A cursor advances incrementally on normal playback
+and uses binary search on jumps. Each cursor is independent. Before the first
+clock there is no active line; ties select the last source occurrence. The
+last line persists; empty word markers clear word highlighting. Repeated
+line clocks replay word timings relative to the first line clock. No global
+offset is automatically applied. To index other supported formats or
+recovered input, use `LyricsTimeline.fromLines(parseLyrics(source, format: format).lines)`.
+Run `dart run benchmark/traversal.dart /path/to/input.lrc` to measure your file.
