@@ -105,10 +105,13 @@ class LrcHandler extends LRCMixedParserBaseVisitor<void> {
     final List<LrcWord> words = [];
 
     Duration currentWordTime = lineStartTime;
-    StringBuffer currentWordBuffer = StringBuffer();
+    final currentWordBuffer = StringBuffer();
+    // Do not emit an implicit empty word at the leading line clock. An
+    // explicit subclock with no text, however, is a timing/clear marker.
+    var explicitWordClock = false;
 
     void commitWord(Duration nextTime) {
-      if (currentWordBuffer.isNotEmpty) {
+      if (currentWordBuffer.isNotEmpty || explicitWordClock) {
         words.add(
           LrcWord(
             timestamp: currentWordTime,
@@ -118,6 +121,7 @@ class LrcHandler extends LRCMixedParserBaseVisitor<void> {
         currentWordBuffer.clear();
       }
       currentWordTime = nextTime;
+      explicitWordClock = true;
     }
 
     for (var i = 0; i < ctx.childCount; i++) {
@@ -167,13 +171,30 @@ class LrcHandler extends LRCMixedParserBaseVisitor<void> {
       }
     }
 
-    if (currentWordBuffer.isNotEmpty) {
+    if (currentWordBuffer.isNotEmpty || explicitWordClock) {
       words.add(
         LrcWord(timestamp: currentWordTime, text: currentWordBuffer.toString()),
       );
     }
 
     _lines.add(LrcLine(timestamp: lineStartTime, words: words));
+    // Repeated leading stamps are separate line occurrences. The relative
+    // word timings (including empty terminal markers) replay at each start.
+    for (final child in ctx.children ?? const <ParseTree>[]) {
+      if (child is! RepeatedTimeTagContext) continue;
+      final stamp = child.timeTag();
+      final start =
+          _parseDurationWithContext(stamp, stamp?.min, stamp?.sec, stamp?.ms);
+      if (start == null) continue;
+      final shift = start - lineStartTime;
+      _lines.add(LrcLine(
+        timestamp: start,
+        words: words
+            .map((word) =>
+                LrcWord(timestamp: word.timestamp + shift, text: word.text))
+            .toList(),
+      ));
+    }
   }
 
   // --- Empty Content ---

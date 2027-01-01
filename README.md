@@ -275,6 +275,30 @@ especially when unrelated records have been accidentally merged. For decoded
 QRC, scoped reads accept either the usual single-track XML wrapper or plain
 text. Normal LRC preserves angle-bracket text; enhanced LRC exposes word times.
 
+## Compatibility parser performance
+
+Existing callers of the released `LrcParser.parseString` and
+`LrcParser.parseLyricsOnly` need no API change. Clean LRC is parsed one
+physical record at a time using the generated mixed ANTLR grammar, a shared
+lexer, bounded per-record token streams, and the original document-wide legacy
+visitor. The fast path
+requires complete record consumption and no syntax/recovery nodes. Malformed
+records fall back to the original document/timed-section entry point, keeping
+legacy recovery and diagnostics. The legacy header-only
+`LrcParser.parseTagsOnly` remains unchanged.
+
+Compatibility results keep `LrcFile`, `LrcLine`, `LrcWord` and
+`LrcParseError` signatures. Enhanced lines with multiple leading timestamps
+now expand into one legacy line per occurrence, with word clocks shifted
+relative to the first leading stamp. Explicit empty subclocks (including
+terminal markers) now appear as empty-text `LrcWord` entries so their
+playback timing is not lost; joining the words still produces the same text.
+Renderers can ignore the empty text but use its timestamp to clear highlighting.
+The older release discarded these markers. Measure the compatibility parser on
+synthetic data with `dart run benchmark/legacy_parse.dart 2000 5` (line count
+and measured runs). For timeline lookup, scoped
+parsing and conversion, use the newer APIs below.
+
 ## ANTLR-only record-local parsing
 
 ```dart

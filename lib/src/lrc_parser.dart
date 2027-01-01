@@ -3,6 +3,7 @@ import 'model/lyrics_model.dart';
 import 'generated/LRCMixedLexer.dart';
 import 'generated/LRCMixedParser.dart';
 import 'lrc_handler.dart';
+import 'legacy_record_parse.dart';
 import 'lrc_error_listener.dart';
 import 'model/list_token_source.dart' as token_source;
 
@@ -13,9 +14,12 @@ class LrcParser {
 
   /// Parses a raw LRC string and returns an [LrcFile] object.
   ///
-  /// This method handles the setup of the Lexer, Parser, Error Listeners,
-  /// and the Visitor to process the parse tree.
-  static LrcFile parseString(String rawLrcContent) {
+  /// Well-formed records use a validated, record-local ANTLR path. Inputs
+  /// requiring recovery fall back to the original document parser.
+  static LrcFile parseString(String rawLrcContent) =>
+      parseLegacyRecords(rawLrcContent) ?? _parseDocument(rawLrcContent);
+
+  static LrcFile _parseDocument(String rawLrcContent) {
     final input = InputStream.fromString(rawLrcContent);
 
     // 1. Setup Lexer
@@ -121,9 +125,13 @@ class LrcParser {
   }
 
   /// Lyrics Parser
-  /// For lyrics, we usually need to process the whole file anyway.
-  /// Standard CommonTokenStream is acceptable here.
-  static List<LrcLine> parseLyricsOnly(String inputContent) {
+  /// Uses the same validated record-local fast path as [parseString], with
+  /// the original timed-section recovery behavior as fallback.
+  static List<LrcLine> parseLyricsOnly(String inputContent) =>
+      parseLegacyRecords(inputContent)?.lines ??
+      _parseLyricsDocument(inputContent);
+
+  static List<LrcLine> _parseLyricsDocument(String inputContent) {
     final input = InputStream.fromString(inputContent);
     final lexer = LRCMixedLexer(input);
     final tokens = CommonTokenStream(lexer);
