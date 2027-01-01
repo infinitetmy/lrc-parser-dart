@@ -10,7 +10,9 @@ const int RULE_qrcFile = 0, RULE_timedLine = 1, RULE_word = 2, RULE_untimedText 
           RULE_line = 11, RULE_entry = 12, RULE_idLine = 13, RULE_idValue = 14,
           RULE_numericAnnotation = 15, RULE_number = 16, RULE_annotation = 17,
           RULE_mergedLine = 18, RULE_extraClosingBracket = 19, RULE_brokenTag = 20,
-          RULE_missingClosingBracket = 21, RULE_incompleteTag = 22, RULE_unexpectedText = 23;
+          RULE_missingClosingBracket = 21, RULE_incompleteTag = 22, RULE_unexpectedText = 23,
+          RULE_document = 24, RULE_metadataDocument = 25, RULE_lyricsDocument = 26,
+          RULE_skippedClock = 27, RULE_skippedId = 28;
 class QRCParser extends Parser {
   static final checkVersion = () => RuntimeMetaData.checkVersion('4.13.2', RuntimeMetaData.VERSION);
   static const int TOKEN_EOF = IntStream.EOF;
@@ -31,7 +33,8 @@ class QRCParser extends Parser {
     'clockFields', 'wordTime', 'missingWordClose', 'incompleteWordTag',
     'lines', 'line', 'entry', 'idLine', 'idValue', 'numericAnnotation',
     'number', 'annotation', 'mergedLine', 'extraClosingBracket', 'brokenTag',
-    'missingClosingBracket', 'incompleteTag', 'unexpectedText'
+    'missingClosingBracket', 'incompleteTag', 'unexpectedText', 'document',
+    'metadataDocument', 'lyricsDocument', 'skippedClock', 'skippedId'
   ];
 
   static final List<String?> _LITERAL_NAMES = [
@@ -71,27 +74,27 @@ class QRCParser extends Parser {
     int _la;
     try {
       enterOuterAlt(_localctx, 1);
-      state = 53;
+      state = 63;
       errorHandler.sync(this);
       switch (interpreter!.adaptivePredict(tokenStream, 0, context)) {
       case 1:
-        state = 48;
+        state = 58;
         match(TOKEN_XML_START);
-        state = 49;
+        state = 59;
         lines();
-        state = 50;
+        state = 60;
         match(TOKEN_XML_END);
         break;
       case 2:
-        state = 52;
+        state = 62;
         lines();
         break;
       }
-      state = 58;
+      state = 68;
       errorHandler.sync(this);
       _la = tokenStream.LA(1)!;
       while (_la == TOKEN_NEWLINE || _la == TOKEN_SPACE) {
-        state = 55;
+        state = 65;
         _la = tokenStream.LA(1)!;
         if (!(_la == TOKEN_NEWLINE || _la == TOKEN_SPACE)) {
         errorHandler.recoverInline(this);
@@ -100,11 +103,11 @@ class QRCParser extends Parser {
           errorHandler.reportMatch(this);
           consume();
         }
-        state = 60;
+        state = 70;
         errorHandler.sync(this);
         _la = tokenStream.LA(1)!;
       }
-      state = 61;
+      state = 71;
       match(TOKEN_EOF);
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -122,25 +125,25 @@ class QRCParser extends Parser {
     try {
       int _alt;
       enterOuterAlt(_localctx, 1);
-      state = 63;
+      state = 73;
       timeTag();
-      state = 67;
+      state = 77;
       errorHandler.sync(this);
       _alt = interpreter!.adaptivePredict(tokenStream, 2, context);
       while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
         if (_alt == 1) {
-          state = 64;
+          state = 74;
           word();
         }
-        state = 69;
+        state = 79;
         errorHandler.sync(this);
         _alt = interpreter!.adaptivePredict(tokenStream, 2, context);
       }
-      state = 71;
+      state = 81;
       errorHandler.sync(this);
       switch (interpreter!.adaptivePredict(tokenStream, 3, context)) {
       case 1:
-        state = 70;
+        state = 80;
         untimedText();
         break;
       }
@@ -160,15 +163,15 @@ class QRCParser extends Parser {
     int _la;
     try {
       enterOuterAlt(_localctx, 1);
-      state = 74;
+      state = 84;
       errorHandler.sync(this);
       _la = tokenStream.LA(1)!;
       if ((((_la) & ~0x3f) == 0 && ((1 << _la) & 260746) != 0)) {
-        state = 73;
+        state = 83;
         wordText();
       }
 
-      state = 76;
+      state = 86;
       wordTime();
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -185,7 +188,7 @@ class QRCParser extends Parser {
     enterRule(_localctx, 6, RULE_untimedText);
     try {
       enterOuterAlt(_localctx, 1);
-      state = 78;
+      state = 88;
       wordText();
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -204,13 +207,13 @@ class QRCParser extends Parser {
     try {
       int _alt;
       enterOuterAlt(_localctx, 1);
-      state = 81;
+      state = 91;
       errorHandler.sync(this);
       _alt = 1;
       do {
         switch (_alt) {
         case 1:
-          state = 80;
+          state = 90;
           _la = tokenStream.LA(1)!;
           if (_la <= 0 || ((((_la) & ~0x3f) == 0 && ((1 << _la) & 1396) != 0))) {
           errorHandler.recoverInline(this);
@@ -223,7 +226,7 @@ class QRCParser extends Parser {
         default:
           throw NoViableAltException(this);
         }
-        state = 83;
+        state = 93;
         errorHandler.sync(this);
         _alt = interpreter!.adaptivePredict(tokenStream, 5, context);
       } while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER);
@@ -242,11 +245,11 @@ class QRCParser extends Parser {
     enterRule(_localctx, 10, RULE_timeTag);
     try {
       enterOuterAlt(_localctx, 1);
-      state = 85;
+      state = 95;
       match(TOKEN_TAG_OPEN);
-      state = 86;
+      state = 96;
       clockFields();
-      state = 87;
+      state = 97;
       match(TOKEN_TAG_CLOSE);
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -264,7 +267,7 @@ class QRCParser extends Parser {
     int _la;
     try {
       enterOuterAlt(_localctx, 1);
-      state = 89;
+      state = 99;
       _localctx.startMs = tokenStream.LT(1);
       _la = tokenStream.LA(1)!;
       if (!(_la == TOKEN_DIGIT || _la == TOKEN_TIME_NUM)) {
@@ -274,9 +277,9 @@ class QRCParser extends Parser {
         errorHandler.reportMatch(this);
         consume();
       }
-      state = 90;
+      state = 100;
       match(TOKEN_COMMA);
-      state = 91;
+      state = 101;
       _localctx.durationMs = tokenStream.LT(1);
       _la = tokenStream.LA(1)!;
       if (!(_la == TOKEN_DIGIT || _la == TOKEN_TIME_NUM)) {
@@ -300,22 +303,22 @@ class QRCParser extends Parser {
     dynamic _localctx = WordTimeContext(context, state);
     enterRule(_localctx, 14, RULE_wordTime);
     try {
-      state = 96;
+      state = 106;
       errorHandler.sync(this);
       switch (tokenStream.LA(1)!) {
       case TOKEN_WORD_TIME:
         enterOuterAlt(_localctx, 1);
-        state = 93;
+        state = 103;
         match(TOKEN_WORD_TIME);
         break;
       case TOKEN_UNCLOSED_WORD:
         enterOuterAlt(_localctx, 2);
-        state = 94;
+        state = 104;
         missingWordClose();
         break;
       case TOKEN_PARTIAL_WORD:
         enterOuterAlt(_localctx, 3);
-        state = 95;
+        state = 105;
         incompleteWordTag();
         break;
       default:
@@ -336,7 +339,7 @@ class QRCParser extends Parser {
     enterRule(_localctx, 16, RULE_missingWordClose);
     try {
       enterOuterAlt(_localctx, 1);
-      state = 98;
+      state = 108;
       match(TOKEN_UNCLOSED_WORD);
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -353,7 +356,7 @@ class QRCParser extends Parser {
     enterRule(_localctx, 18, RULE_incompleteWordTag);
     try {
       enterOuterAlt(_localctx, 1);
-      state = 100;
+      state = 110;
       match(TOKEN_PARTIAL_WORD);
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -372,31 +375,31 @@ class QRCParser extends Parser {
     try {
       int _alt;
       enterOuterAlt(_localctx, 1);
-      state = 108;
+      state = 118;
       errorHandler.sync(this);
       _alt = interpreter!.adaptivePredict(tokenStream, 8, context);
       while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
         if (_alt == 1) {
-          state = 103;
+          state = 113;
           errorHandler.sync(this);
           _la = tokenStream.LA(1)!;
           if ((((_la) & ~0x3f) == 0 && ((1 << _la) & 261886) != 0)) {
-            state = 102;
+            state = 112;
             line();
           }
 
-          state = 105;
+          state = 115;
           match(TOKEN_NEWLINE);
         }
-        state = 110;
+        state = 120;
         errorHandler.sync(this);
         _alt = interpreter!.adaptivePredict(tokenStream, 8, context);
       }
-      state = 112;
+      state = 122;
       errorHandler.sync(this);
       switch (interpreter!.adaptivePredict(tokenStream, 9, context)) {
       case 1:
-        state = 111;
+        state = 121;
         line();
         break;
       }
@@ -416,61 +419,61 @@ class QRCParser extends Parser {
     int _la;
     try {
       int _alt;
-      state = 134;
+      state = 144;
       errorHandler.sync(this);
       switch (interpreter!.adaptivePredict(tokenStream, 15, context)) {
       case 1:
         enterOuterAlt(_localctx, 1);
-        state = 114;
+        state = 124;
         match(TOKEN_SPACE);
         break;
       case 2:
         enterOuterAlt(_localctx, 2);
-        state = 116;
+        state = 126;
         errorHandler.sync(this);
         switch (interpreter!.adaptivePredict(tokenStream, 10, context)) {
         case 1:
-          state = 115;
+          state = 125;
           match(TOKEN_SPACE);
           break;
         }
-        state = 118;
-        entry();
         state = 128;
+        entry();
+        state = 138;
         errorHandler.sync(this);
         _alt = interpreter!.adaptivePredict(tokenStream, 13, context);
         while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
           if (_alt == 1) {
-            state = 120;
+            state = 130;
             errorHandler.sync(this);
             _la = tokenStream.LA(1)!;
             if (_la == TOKEN_SPACE) {
-              state = 119;
+              state = 129;
               match(TOKEN_SPACE);
             }
 
-            state = 124;
+            state = 134;
             errorHandler.sync(this);
             switch (interpreter!.adaptivePredict(tokenStream, 12, context)) {
             case 1:
-              state = 122;
+              state = 132;
               mergedLine();
               break;
             case 2:
-              state = 123;
+              state = 133;
               brokenTag();
               break;
             }
           }
-          state = 130;
+          state = 140;
           errorHandler.sync(this);
           _alt = interpreter!.adaptivePredict(tokenStream, 13, context);
         }
-        state = 132;
+        state = 142;
         errorHandler.sync(this);
         switch (interpreter!.adaptivePredict(tokenStream, 14, context)) {
         case 1:
-          state = 131;
+          state = 141;
           match(TOKEN_SPACE);
           break;
         }
@@ -490,27 +493,27 @@ class QRCParser extends Parser {
     dynamic _localctx = EntryContext(context, state);
     enterRule(_localctx, 24, RULE_entry);
     try {
-      state = 140;
+      state = 150;
       errorHandler.sync(this);
       switch (interpreter!.adaptivePredict(tokenStream, 16, context)) {
       case 1:
         enterOuterAlt(_localctx, 1);
-        state = 136;
+        state = 146;
         idLine();
         break;
       case 2:
         enterOuterAlt(_localctx, 2);
-        state = 137;
+        state = 147;
         timedLine();
         break;
       case 3:
         enterOuterAlt(_localctx, 3);
-        state = 138;
+        state = 148;
         brokenTag();
         break;
       case 4:
         enterOuterAlt(_localctx, 4);
-        state = 139;
+        state = 149;
         unexpectedText();
         break;
       }
@@ -527,27 +530,26 @@ class QRCParser extends Parser {
   IdLineContext idLine() {
     dynamic _localctx = IdLineContext(context, state);
     enterRule(_localctx, 26, RULE_idLine);
-    int _la;
     try {
       enterOuterAlt(_localctx, 1);
-      state = 142;
+      state = 152;
       match(TOKEN_TAG_OPEN);
-      state = 143;
+      state = 153;
       _localctx.key = match(TOKEN_ID_KEY);
-      state = 144;
+      state = 154;
       match(TOKEN_COLON);
-      state = 145;
+      state = 155;
       idValue();
-      state = 146;
+      state = 156;
       match(TOKEN_TAG_CLOSE);
-      state = 148;
+      state = 158;
       errorHandler.sync(this);
-      _la = tokenStream.LA(1)!;
-      if (_la == TOKEN_TAG_CLOSE) {
-        state = 147;
+      switch (interpreter!.adaptivePredict(tokenStream, 17, context)) {
+      case 1:
+        state = 157;
         extraClosingBracket();
+        break;
       }
-
     } on RecognitionException catch (re) {
       _localctx.exception = re;
       errorHandler.reportError(this, re);
@@ -565,16 +567,16 @@ class QRCParser extends Parser {
     try {
       int _alt;
       enterOuterAlt(_localctx, 1);
-      state = 155;
+      state = 165;
       errorHandler.sync(this);
       _alt = interpreter!.adaptivePredict(tokenStream, 19, context);
       while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
         if (_alt == 1) {
-          state = 153;
+          state = 163;
           errorHandler.sync(this);
           switch (interpreter!.adaptivePredict(tokenStream, 18, context)) {
           case 1:
-            state = 150;
+            state = 160;
             _la = tokenStream.LA(1)!;
             if (_la <= 0 || ((((_la) & ~0x3f) == 0 && ((1 << _la) & 3328) != 0))) {
             errorHandler.recoverInline(this);
@@ -585,16 +587,16 @@ class QRCParser extends Parser {
             }
             break;
           case 2:
-            state = 151;
+            state = 161;
             annotation();
             break;
           case 3:
-            state = 152;
+            state = 162;
             numericAnnotation();
             break;
           }
         }
-        state = 157;
+        state = 167;
         errorHandler.sync(this);
         _alt = interpreter!.adaptivePredict(tokenStream, 19, context);
       }
@@ -613,11 +615,11 @@ class QRCParser extends Parser {
     enterRule(_localctx, 30, RULE_numericAnnotation);
     try {
       enterOuterAlt(_localctx, 1);
-      state = 158;
+      state = 168;
       match(TOKEN_TAG_OPEN);
-      state = 159;
+      state = 169;
       number();
-      state = 160;
+      state = 170;
       match(TOKEN_TAG_CLOSE);
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -635,7 +637,7 @@ class QRCParser extends Parser {
     int _la;
     try {
       enterOuterAlt(_localctx, 1);
-      state = 162;
+      state = 172;
       _la = tokenStream.LA(1)!;
       if (!(_la == TOKEN_DIGIT || _la == TOKEN_TIME_NUM)) {
       errorHandler.recoverInline(this);
@@ -660,9 +662,9 @@ class QRCParser extends Parser {
     int _la;
     try {
       enterOuterAlt(_localctx, 1);
-      state = 164;
+      state = 174;
       match(TOKEN_TAG_OPEN);
-      state = 165;
+      state = 175;
       _la = tokenStream.LA(1)!;
       if (!(_la == TOKEN_ID_KEY || _la == TOKEN_LYRICS_TEXT)) {
       errorHandler.recoverInline(this);
@@ -671,11 +673,11 @@ class QRCParser extends Parser {
         errorHandler.reportMatch(this);
         consume();
       }
-      state = 169;
+      state = 179;
       errorHandler.sync(this);
       _la = tokenStream.LA(1)!;
       while ((((_la) & ~0x3f) == 0 && ((1 << _la) & 254718) != 0)) {
-        state = 166;
+        state = 176;
         _la = tokenStream.LA(1)!;
         if (_la <= 0 || ((((_la) & ~0x3f) == 0 && ((1 << _la) & 7424) != 0))) {
         errorHandler.recoverInline(this);
@@ -684,11 +686,11 @@ class QRCParser extends Parser {
           errorHandler.reportMatch(this);
           consume();
         }
-        state = 171;
+        state = 181;
         errorHandler.sync(this);
         _la = tokenStream.LA(1)!;
       }
-      state = 172;
+      state = 182;
       match(TOKEN_TAG_CLOSE);
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -704,17 +706,17 @@ class QRCParser extends Parser {
     dynamic _localctx = MergedLineContext(context, state);
     enterRule(_localctx, 36, RULE_mergedLine);
     try {
-      state = 176;
+      state = 186;
       errorHandler.sync(this);
       switch (interpreter!.adaptivePredict(tokenStream, 21, context)) {
       case 1:
         enterOuterAlt(_localctx, 1);
-        state = 174;
+        state = 184;
         idLine();
         break;
       case 2:
         enterOuterAlt(_localctx, 2);
-        state = 175;
+        state = 185;
         timedLine();
         break;
       }
@@ -731,19 +733,25 @@ class QRCParser extends Parser {
   ExtraClosingBracketContext extraClosingBracket() {
     dynamic _localctx = ExtraClosingBracketContext(context, state);
     enterRule(_localctx, 38, RULE_extraClosingBracket);
-    int _la;
     try {
+      int _alt;
       enterOuterAlt(_localctx, 1);
-      state = 179;
+      state = 189;
       errorHandler.sync(this);
-      _la = tokenStream.LA(1)!;
+      _alt = 1;
       do {
-        state = 178;
-        match(TOKEN_TAG_CLOSE);
-        state = 181;
+        switch (_alt) {
+        case 1:
+          state = 188;
+          match(TOKEN_TAG_CLOSE);
+          break;
+        default:
+          throw NoViableAltException(this);
+        }
+        state = 191;
         errorHandler.sync(this);
-        _la = tokenStream.LA(1)!;
-      } while (_la == TOKEN_TAG_CLOSE);
+        _alt = interpreter!.adaptivePredict(tokenStream, 22, context);
+      } while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER);
     } on RecognitionException catch (re) {
       _localctx.exception = re;
       errorHandler.reportError(this, re);
@@ -758,17 +766,17 @@ class QRCParser extends Parser {
     dynamic _localctx = BrokenTagContext(context, state);
     enterRule(_localctx, 40, RULE_brokenTag);
     try {
-      state = 185;
+      state = 195;
       errorHandler.sync(this);
       switch (interpreter!.adaptivePredict(tokenStream, 23, context)) {
       case 1:
         enterOuterAlt(_localctx, 1);
-        state = 183;
+        state = 193;
         missingClosingBracket();
         break;
       case 2:
         enterOuterAlt(_localctx, 2);
-        state = 184;
+        state = 194;
         incompleteTag();
         break;
       }
@@ -787,26 +795,26 @@ class QRCParser extends Parser {
     enterRule(_localctx, 42, RULE_missingClosingBracket);
     try {
       enterOuterAlt(_localctx, 1);
-      state = 187;
+      state = 197;
       match(TOKEN_TAG_OPEN);
-      state = 191;
+      state = 201;
       errorHandler.sync(this);
       switch (tokenStream.LA(1)!) {
       case TOKEN_ID_KEY:
-        state = 188;
+        state = 198;
         match(TOKEN_ID_KEY);
-        state = 189;
+        state = 199;
         match(TOKEN_COLON);
         break;
       case TOKEN_DIGIT:
       case TOKEN_TIME_NUM:
-        state = 190;
+        state = 200;
         clockFields();
         break;
       default:
         throw NoViableAltException(this);
       }
-      state = 193;
+      state = 203;
       idValue();
     } on RecognitionException catch (re) {
       _localctx.exception = re;
@@ -825,14 +833,14 @@ class QRCParser extends Parser {
     try {
       int _alt;
       enterOuterAlt(_localctx, 1);
-      state = 195;
+      state = 205;
       match(TOKEN_TAG_OPEN);
-      state = 199;
+      state = 209;
       errorHandler.sync(this);
       _alt = interpreter!.adaptivePredict(tokenStream, 25, context);
       while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
         if (_alt == 1) {
-          state = 196;
+          state = 206;
           _la = tokenStream.LA(1)!;
           if (_la <= 0 || (_la == TOKEN_NEWLINE || _la == TOKEN_TAG_OPEN)) {
           errorHandler.recoverInline(this);
@@ -842,7 +850,7 @@ class QRCParser extends Parser {
             consume();
           }
         }
-        state = 201;
+        state = 211;
         errorHandler.sync(this);
         _alt = interpreter!.adaptivePredict(tokenStream, 25, context);
       }
@@ -863,13 +871,13 @@ class QRCParser extends Parser {
     try {
       int _alt;
       enterOuterAlt(_localctx, 1);
-      state = 203;
+      state = 213;
       errorHandler.sync(this);
       _alt = 1;
       do {
         switch (_alt) {
         case 1:
-          state = 202;
+          state = 212;
           _la = tokenStream.LA(1)!;
           if (_la <= 0 || (_la == TOKEN_NEWLINE || _la == TOKEN_TAG_OPEN)) {
           errorHandler.recoverInline(this);
@@ -882,7 +890,7 @@ class QRCParser extends Parser {
         default:
           throw NoViableAltException(this);
         }
-        state = 205;
+        state = 215;
         errorHandler.sync(this);
         _alt = interpreter!.adaptivePredict(tokenStream, 26, context);
       } while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER);
@@ -896,78 +904,334 @@ class QRCParser extends Parser {
     return _localctx;
   }
 
+  DocumentContext document() {
+    dynamic _localctx = DocumentContext(context, state);
+    enterRule(_localctx, 48, RULE_document);
+    try {
+      enterOuterAlt(_localctx, 1);
+      state = 217;
+      lines();
+      state = 218;
+      match(TOKEN_EOF);
+    } on RecognitionException catch (re) {
+      _localctx.exception = re;
+      errorHandler.reportError(this, re);
+      errorHandler.recover(this, re);
+    } finally {
+      exitRule();
+    }
+    return _localctx;
+  }
+
+  MetadataDocumentContext metadataDocument() {
+    dynamic _localctx = MetadataDocumentContext(context, state);
+    enterRule(_localctx, 50, RULE_metadataDocument);
+    int _la;
+    try {
+      enterOuterAlt(_localctx, 1);
+      state = 226;
+      errorHandler.sync(this);
+      _la = tokenStream.LA(1)!;
+      while ((((_la) & ~0x3f) == 0 && ((1 << _la) & 262142) != 0)) {
+        state = 224;
+        errorHandler.sync(this);
+        switch (interpreter!.adaptivePredict(tokenStream, 27, context)) {
+        case 1:
+          state = 220;
+          idLine();
+          break;
+        case 2:
+          state = 221;
+          skippedClock();
+          break;
+        case 3:
+          state = 222;
+          brokenTag();
+          break;
+        case 4:
+          state = 223;
+          _la = tokenStream.LA(1)!;
+          if (_la <= 0 || (_la == TOKEN_TAG_OPEN)) {
+          errorHandler.recoverInline(this);
+          } else {
+            if ( tokenStream.LA(1)! == IntStream.EOF ) matchedEOF = true;
+            errorHandler.reportMatch(this);
+            consume();
+          }
+          break;
+        }
+        state = 228;
+        errorHandler.sync(this);
+        _la = tokenStream.LA(1)!;
+      }
+      state = 229;
+      match(TOKEN_EOF);
+    } on RecognitionException catch (re) {
+      _localctx.exception = re;
+      errorHandler.reportError(this, re);
+      errorHandler.recover(this, re);
+    } finally {
+      exitRule();
+    }
+    return _localctx;
+  }
+
+  LyricsDocumentContext lyricsDocument() {
+    dynamic _localctx = LyricsDocumentContext(context, state);
+    enterRule(_localctx, 52, RULE_lyricsDocument);
+    int _la;
+    try {
+      enterOuterAlt(_localctx, 1);
+      state = 237;
+      errorHandler.sync(this);
+      _la = tokenStream.LA(1)!;
+      while ((((_la) & ~0x3f) == 0 && ((1 << _la) & 262142) != 0)) {
+        state = 235;
+        errorHandler.sync(this);
+        switch (interpreter!.adaptivePredict(tokenStream, 29, context)) {
+        case 1:
+          state = 231;
+          timedLine();
+          break;
+        case 2:
+          state = 232;
+          skippedId();
+          break;
+        case 3:
+          state = 233;
+          brokenTag();
+          break;
+        case 4:
+          state = 234;
+          _la = tokenStream.LA(1)!;
+          if (_la <= 0 || (_la == TOKEN_TAG_OPEN)) {
+          errorHandler.recoverInline(this);
+          } else {
+            if ( tokenStream.LA(1)! == IntStream.EOF ) matchedEOF = true;
+            errorHandler.reportMatch(this);
+            consume();
+          }
+          break;
+        }
+        state = 239;
+        errorHandler.sync(this);
+        _la = tokenStream.LA(1)!;
+      }
+      state = 240;
+      match(TOKEN_EOF);
+    } on RecognitionException catch (re) {
+      _localctx.exception = re;
+      errorHandler.reportError(this, re);
+      errorHandler.recover(this, re);
+    } finally {
+      exitRule();
+    }
+    return _localctx;
+  }
+
+  SkippedClockContext skippedClock() {
+    dynamic _localctx = SkippedClockContext(context, state);
+    enterRule(_localctx, 54, RULE_skippedClock);
+    int _la;
+    try {
+      int _alt;
+      enterOuterAlt(_localctx, 1);
+      state = 242;
+      match(TOKEN_TAG_OPEN);
+      state = 243;
+      number();
+      state = 247;
+      errorHandler.sync(this);
+      _alt = interpreter!.adaptivePredict(tokenStream, 31, context);
+      while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
+        if (_alt == 1) {
+          state = 244;
+          _la = tokenStream.LA(1)!;
+          if (_la <= 0 || (_la == TOKEN_NEWLINE || _la == TOKEN_TAG_OPEN)) {
+          errorHandler.recoverInline(this);
+          } else {
+            if ( tokenStream.LA(1)! == IntStream.EOF ) matchedEOF = true;
+            errorHandler.reportMatch(this);
+            consume();
+          }
+        }
+        state = 249;
+        errorHandler.sync(this);
+        _alt = interpreter!.adaptivePredict(tokenStream, 31, context);
+      }
+    } on RecognitionException catch (re) {
+      _localctx.exception = re;
+      errorHandler.reportError(this, re);
+      errorHandler.recover(this, re);
+    } finally {
+      exitRule();
+    }
+    return _localctx;
+  }
+
+  SkippedIdContext skippedId() {
+    dynamic _localctx = SkippedIdContext(context, state);
+    enterRule(_localctx, 56, RULE_skippedId);
+    int _la;
+    try {
+      int _alt;
+      enterOuterAlt(_localctx, 1);
+      state = 250;
+      match(TOKEN_TAG_OPEN);
+      state = 251;
+      match(TOKEN_ID_KEY);
+      state = 252;
+      match(TOKEN_COLON);
+      state = 258;
+      errorHandler.sync(this);
+      _alt = interpreter!.adaptivePredict(tokenStream, 33, context);
+      while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
+        if (_alt == 1) {
+          state = 256;
+          errorHandler.sync(this);
+          switch (interpreter!.adaptivePredict(tokenStream, 32, context)) {
+          case 1:
+            state = 253;
+            _la = tokenStream.LA(1)!;
+            if (_la <= 0 || ((((_la) & ~0x3f) == 0 && ((1 << _la) & 3328) != 0))) {
+            errorHandler.recoverInline(this);
+            } else {
+              if ( tokenStream.LA(1)! == IntStream.EOF ) matchedEOF = true;
+              errorHandler.reportMatch(this);
+              consume();
+            }
+            break;
+          case 2:
+            state = 254;
+            annotation();
+            break;
+          case 3:
+            state = 255;
+            numericAnnotation();
+            break;
+          }
+        }
+        state = 260;
+        errorHandler.sync(this);
+        _alt = interpreter!.adaptivePredict(tokenStream, 33, context);
+      }
+      state = 264;
+      errorHandler.sync(this);
+      _alt = interpreter!.adaptivePredict(tokenStream, 34, context);
+      while (_alt != 2 && _alt != ATN.INVALID_ALT_NUMBER) {
+        if (_alt == 1) {
+          state = 261;
+          match(TOKEN_TAG_CLOSE);
+        }
+        state = 266;
+        errorHandler.sync(this);
+        _alt = interpreter!.adaptivePredict(tokenStream, 34, context);
+      }
+    } on RecognitionException catch (re) {
+      _localctx.exception = re;
+      errorHandler.reportError(this, re);
+      errorHandler.recover(this, re);
+    } finally {
+      exitRule();
+    }
+    return _localctx;
+  }
+
   static const List<int> _serializedATN = [
-      4,1,17,208,2,0,7,0,2,1,7,1,2,2,7,2,2,3,7,3,2,4,7,4,2,5,7,5,2,6,7,6,
+      4,1,17,268,2,0,7,0,2,1,7,1,2,2,7,2,2,3,7,3,2,4,7,4,2,5,7,5,2,6,7,6,
       2,7,7,7,2,8,7,8,2,9,7,9,2,10,7,10,2,11,7,11,2,12,7,12,2,13,7,13,2,
       14,7,14,2,15,7,15,2,16,7,16,2,17,7,17,2,18,7,18,2,19,7,19,2,20,7,20,
-      2,21,7,21,2,22,7,22,2,23,7,23,1,0,1,0,1,0,1,0,1,0,3,0,54,8,0,1,0,5,
-      0,57,8,0,10,0,12,0,60,9,0,1,0,1,0,1,1,1,1,5,1,66,8,1,10,1,12,1,69,
-      9,1,1,1,3,1,72,8,1,1,2,3,2,75,8,2,1,2,1,2,1,3,1,3,1,4,4,4,82,8,4,11,
-      4,12,4,83,1,5,1,5,1,5,1,5,1,6,1,6,1,6,1,6,1,7,1,7,1,7,3,7,97,8,7,1,
-      8,1,8,1,9,1,9,1,10,3,10,104,8,10,1,10,5,10,107,8,10,10,10,12,10,110,
-      9,10,1,10,3,10,113,8,10,1,11,1,11,3,11,117,8,11,1,11,1,11,3,11,121,
-      8,11,1,11,1,11,3,11,125,8,11,5,11,127,8,11,10,11,12,11,130,9,11,1,
-      11,3,11,133,8,11,3,11,135,8,11,1,12,1,12,1,12,1,12,3,12,141,8,12,1,
-      13,1,13,1,13,1,13,1,13,1,13,3,13,149,8,13,1,14,1,14,1,14,5,14,154,
-      8,14,10,14,12,14,157,9,14,1,15,1,15,1,15,1,15,1,16,1,16,1,17,1,17,
-      1,17,5,17,168,8,17,10,17,12,17,171,9,17,1,17,1,17,1,18,1,18,3,18,177,
-      8,18,1,19,4,19,180,8,19,11,19,12,19,181,1,20,1,20,3,20,186,8,20,1,
-      21,1,21,1,21,1,21,3,21,192,8,21,1,21,1,21,1,22,1,22,5,22,198,8,22,
-      10,22,12,22,201,9,22,1,23,4,23,204,8,23,11,23,12,23,205,1,23,0,0,24,
-      0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46,
-      0,7,1,0,8,9,4,0,2,2,4,6,8,8,10,10,1,0,14,15,2,0,8,8,10,11,1,0,16,17,
-      2,0,8,8,10,12,2,0,8,8,10,10,214,0,53,1,0,0,0,2,63,1,0,0,0,4,74,1,0,
-      0,0,6,78,1,0,0,0,8,81,1,0,0,0,10,85,1,0,0,0,12,89,1,0,0,0,14,96,1,
-      0,0,0,16,98,1,0,0,0,18,100,1,0,0,0,20,108,1,0,0,0,22,134,1,0,0,0,24,
-      140,1,0,0,0,26,142,1,0,0,0,28,155,1,0,0,0,30,158,1,0,0,0,32,162,1,
-      0,0,0,34,164,1,0,0,0,36,176,1,0,0,0,38,179,1,0,0,0,40,185,1,0,0,0,
-      42,187,1,0,0,0,44,195,1,0,0,0,46,203,1,0,0,0,48,49,5,1,0,0,49,50,3,
-      20,10,0,50,51,5,2,0,0,51,54,1,0,0,0,52,54,3,20,10,0,53,48,1,0,0,0,
-      53,52,1,0,0,0,54,58,1,0,0,0,55,57,7,0,0,0,56,55,1,0,0,0,57,60,1,0,
-      0,0,58,56,1,0,0,0,58,59,1,0,0,0,59,61,1,0,0,0,60,58,1,0,0,0,61,62,
-      5,0,0,1,62,1,1,0,0,0,63,67,3,10,5,0,64,66,3,4,2,0,65,64,1,0,0,0,66,
-      69,1,0,0,0,67,65,1,0,0,0,67,68,1,0,0,0,68,71,1,0,0,0,69,67,1,0,0,0,
-      70,72,3,6,3,0,71,70,1,0,0,0,71,72,1,0,0,0,72,3,1,0,0,0,73,75,3,8,4,
-      0,74,73,1,0,0,0,74,75,1,0,0,0,75,76,1,0,0,0,76,77,3,14,7,0,77,5,1,
-      0,0,0,78,79,3,8,4,0,79,7,1,0,0,0,80,82,8,1,0,0,81,80,1,0,0,0,82,83,
-      1,0,0,0,83,81,1,0,0,0,83,84,1,0,0,0,84,9,1,0,0,0,85,86,5,10,0,0,86,
-      87,3,12,6,0,87,88,5,11,0,0,88,11,1,0,0,0,89,90,7,2,0,0,90,91,5,3,0,
-      0,91,92,7,2,0,0,92,13,1,0,0,0,93,97,5,4,0,0,94,97,3,16,8,0,95,97,3,
-      18,9,0,96,93,1,0,0,0,96,94,1,0,0,0,96,95,1,0,0,0,97,15,1,0,0,0,98,
-      99,5,5,0,0,99,17,1,0,0,0,100,101,5,6,0,0,101,19,1,0,0,0,102,104,3,
-      22,11,0,103,102,1,0,0,0,103,104,1,0,0,0,104,105,1,0,0,0,105,107,5,
-      8,0,0,106,103,1,0,0,0,107,110,1,0,0,0,108,106,1,0,0,0,108,109,1,0,
-      0,0,109,112,1,0,0,0,110,108,1,0,0,0,111,113,3,22,11,0,112,111,1,0,
-      0,0,112,113,1,0,0,0,113,21,1,0,0,0,114,135,5,9,0,0,115,117,5,9,0,0,
-      116,115,1,0,0,0,116,117,1,0,0,0,117,118,1,0,0,0,118,128,3,24,12,0,
-      119,121,5,9,0,0,120,119,1,0,0,0,120,121,1,0,0,0,121,124,1,0,0,0,122,
-      125,3,36,18,0,123,125,3,40,20,0,124,122,1,0,0,0,124,123,1,0,0,0,125,
-      127,1,0,0,0,126,120,1,0,0,0,127,130,1,0,0,0,128,126,1,0,0,0,128,129,
-      1,0,0,0,129,132,1,0,0,0,130,128,1,0,0,0,131,133,5,9,0,0,132,131,1,
-      0,0,0,132,133,1,0,0,0,133,135,1,0,0,0,134,114,1,0,0,0,134,116,1,0,
-      0,0,135,23,1,0,0,0,136,141,3,26,13,0,137,141,3,2,1,0,138,141,3,40,
-      20,0,139,141,3,46,23,0,140,136,1,0,0,0,140,137,1,0,0,0,140,138,1,0,
-      0,0,140,139,1,0,0,0,141,25,1,0,0,0,142,143,5,10,0,0,143,144,5,16,0,
-      0,144,145,5,12,0,0,145,146,3,28,14,0,146,148,5,11,0,0,147,149,3,38,
-      19,0,148,147,1,0,0,0,148,149,1,0,0,0,149,27,1,0,0,0,150,154,8,3,0,
-      0,151,154,3,34,17,0,152,154,3,30,15,0,153,150,1,0,0,0,153,151,1,0,
-      0,0,153,152,1,0,0,0,154,157,1,0,0,0,155,153,1,0,0,0,155,156,1,0,0,
-      0,156,29,1,0,0,0,157,155,1,0,0,0,158,159,5,10,0,0,159,160,3,32,16,
-      0,160,161,5,11,0,0,161,31,1,0,0,0,162,163,7,2,0,0,163,33,1,0,0,0,164,
-      165,5,10,0,0,165,169,7,4,0,0,166,168,8,5,0,0,167,166,1,0,0,0,168,171,
-      1,0,0,0,169,167,1,0,0,0,169,170,1,0,0,0,170,172,1,0,0,0,171,169,1,
-      0,0,0,172,173,5,11,0,0,173,35,1,0,0,0,174,177,3,26,13,0,175,177,3,
-      2,1,0,176,174,1,0,0,0,176,175,1,0,0,0,177,37,1,0,0,0,178,180,5,11,
-      0,0,179,178,1,0,0,0,180,181,1,0,0,0,181,179,1,0,0,0,181,182,1,0,0,
-      0,182,39,1,0,0,0,183,186,3,42,21,0,184,186,3,44,22,0,185,183,1,0,0,
-      0,185,184,1,0,0,0,186,41,1,0,0,0,187,191,5,10,0,0,188,189,5,16,0,0,
-      189,192,5,12,0,0,190,192,3,12,6,0,191,188,1,0,0,0,191,190,1,0,0,0,
-      192,193,1,0,0,0,193,194,3,28,14,0,194,43,1,0,0,0,195,199,5,10,0,0,
-      196,198,8,6,0,0,197,196,1,0,0,0,198,201,1,0,0,0,199,197,1,0,0,0,199,
-      200,1,0,0,0,200,45,1,0,0,0,201,199,1,0,0,0,202,204,8,6,0,0,203,202,
-      1,0,0,0,204,205,1,0,0,0,205,203,1,0,0,0,205,206,1,0,0,0,206,47,1,0,
-      0,0,27,53,58,67,71,74,83,96,103,108,112,116,120,124,128,132,134,140,
-      148,153,155,169,176,181,185,191,199,205
+      2,21,7,21,2,22,7,22,2,23,7,23,2,24,7,24,2,25,7,25,2,26,7,26,2,27,7,
+      27,2,28,7,28,1,0,1,0,1,0,1,0,1,0,3,0,64,8,0,1,0,5,0,67,8,0,10,0,12,
+      0,70,9,0,1,0,1,0,1,1,1,1,5,1,76,8,1,10,1,12,1,79,9,1,1,1,3,1,82,8,
+      1,1,2,3,2,85,8,2,1,2,1,2,1,3,1,3,1,4,4,4,92,8,4,11,4,12,4,93,1,5,1,
+      5,1,5,1,5,1,6,1,6,1,6,1,6,1,7,1,7,1,7,3,7,107,8,7,1,8,1,8,1,9,1,9,
+      1,10,3,10,114,8,10,1,10,5,10,117,8,10,10,10,12,10,120,9,10,1,10,3,
+      10,123,8,10,1,11,1,11,3,11,127,8,11,1,11,1,11,3,11,131,8,11,1,11,1,
+      11,3,11,135,8,11,5,11,137,8,11,10,11,12,11,140,9,11,1,11,3,11,143,
+      8,11,3,11,145,8,11,1,12,1,12,1,12,1,12,3,12,151,8,12,1,13,1,13,1,13,
+      1,13,1,13,1,13,3,13,159,8,13,1,14,1,14,1,14,5,14,164,8,14,10,14,12,
+      14,167,9,14,1,15,1,15,1,15,1,15,1,16,1,16,1,17,1,17,1,17,5,17,178,
+      8,17,10,17,12,17,181,9,17,1,17,1,17,1,18,1,18,3,18,187,8,18,1,19,4,
+      19,190,8,19,11,19,12,19,191,1,20,1,20,3,20,196,8,20,1,21,1,21,1,21,
+      1,21,3,21,202,8,21,1,21,1,21,1,22,1,22,5,22,208,8,22,10,22,12,22,211,
+      9,22,1,23,4,23,214,8,23,11,23,12,23,215,1,24,1,24,1,24,1,25,1,25,1,
+      25,1,25,5,25,225,8,25,10,25,12,25,228,9,25,1,25,1,25,1,26,1,26,1,26,
+      1,26,5,26,236,8,26,10,26,12,26,239,9,26,1,26,1,26,1,27,1,27,1,27,5,
+      27,246,8,27,10,27,12,27,249,9,27,1,28,1,28,1,28,1,28,1,28,1,28,5,28,
+      257,8,28,10,28,12,28,260,9,28,1,28,5,28,263,8,28,10,28,12,28,266,9,
+      28,1,28,0,0,29,0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,
+      38,40,42,44,46,48,50,52,54,56,0,8,1,0,8,9,4,0,2,2,4,6,8,8,10,10,1,
+      0,14,15,2,0,8,8,10,11,1,0,16,17,2,0,8,8,10,12,2,0,8,8,10,10,1,0,10,
+      10,282,0,63,1,0,0,0,2,73,1,0,0,0,4,84,1,0,0,0,6,88,1,0,0,0,8,91,1,
+      0,0,0,10,95,1,0,0,0,12,99,1,0,0,0,14,106,1,0,0,0,16,108,1,0,0,0,18,
+      110,1,0,0,0,20,118,1,0,0,0,22,144,1,0,0,0,24,150,1,0,0,0,26,152,1,
+      0,0,0,28,165,1,0,0,0,30,168,1,0,0,0,32,172,1,0,0,0,34,174,1,0,0,0,
+      36,186,1,0,0,0,38,189,1,0,0,0,40,195,1,0,0,0,42,197,1,0,0,0,44,205,
+      1,0,0,0,46,213,1,0,0,0,48,217,1,0,0,0,50,226,1,0,0,0,52,237,1,0,0,
+      0,54,242,1,0,0,0,56,250,1,0,0,0,58,59,5,1,0,0,59,60,3,20,10,0,60,61,
+      5,2,0,0,61,64,1,0,0,0,62,64,3,20,10,0,63,58,1,0,0,0,63,62,1,0,0,0,
+      64,68,1,0,0,0,65,67,7,0,0,0,66,65,1,0,0,0,67,70,1,0,0,0,68,66,1,0,
+      0,0,68,69,1,0,0,0,69,71,1,0,0,0,70,68,1,0,0,0,71,72,5,0,0,1,72,1,1,
+      0,0,0,73,77,3,10,5,0,74,76,3,4,2,0,75,74,1,0,0,0,76,79,1,0,0,0,77,
+      75,1,0,0,0,77,78,1,0,0,0,78,81,1,0,0,0,79,77,1,0,0,0,80,82,3,6,3,0,
+      81,80,1,0,0,0,81,82,1,0,0,0,82,3,1,0,0,0,83,85,3,8,4,0,84,83,1,0,0,
+      0,84,85,1,0,0,0,85,86,1,0,0,0,86,87,3,14,7,0,87,5,1,0,0,0,88,89,3,
+      8,4,0,89,7,1,0,0,0,90,92,8,1,0,0,91,90,1,0,0,0,92,93,1,0,0,0,93,91,
+      1,0,0,0,93,94,1,0,0,0,94,9,1,0,0,0,95,96,5,10,0,0,96,97,3,12,6,0,97,
+      98,5,11,0,0,98,11,1,0,0,0,99,100,7,2,0,0,100,101,5,3,0,0,101,102,7,
+      2,0,0,102,13,1,0,0,0,103,107,5,4,0,0,104,107,3,16,8,0,105,107,3,18,
+      9,0,106,103,1,0,0,0,106,104,1,0,0,0,106,105,1,0,0,0,107,15,1,0,0,0,
+      108,109,5,5,0,0,109,17,1,0,0,0,110,111,5,6,0,0,111,19,1,0,0,0,112,
+      114,3,22,11,0,113,112,1,0,0,0,113,114,1,0,0,0,114,115,1,0,0,0,115,
+      117,5,8,0,0,116,113,1,0,0,0,117,120,1,0,0,0,118,116,1,0,0,0,118,119,
+      1,0,0,0,119,122,1,0,0,0,120,118,1,0,0,0,121,123,3,22,11,0,122,121,
+      1,0,0,0,122,123,1,0,0,0,123,21,1,0,0,0,124,145,5,9,0,0,125,127,5,9,
+      0,0,126,125,1,0,0,0,126,127,1,0,0,0,127,128,1,0,0,0,128,138,3,24,12,
+      0,129,131,5,9,0,0,130,129,1,0,0,0,130,131,1,0,0,0,131,134,1,0,0,0,
+      132,135,3,36,18,0,133,135,3,40,20,0,134,132,1,0,0,0,134,133,1,0,0,
+      0,135,137,1,0,0,0,136,130,1,0,0,0,137,140,1,0,0,0,138,136,1,0,0,0,
+      138,139,1,0,0,0,139,142,1,0,0,0,140,138,1,0,0,0,141,143,5,9,0,0,142,
+      141,1,0,0,0,142,143,1,0,0,0,143,145,1,0,0,0,144,124,1,0,0,0,144,126,
+      1,0,0,0,145,23,1,0,0,0,146,151,3,26,13,0,147,151,3,2,1,0,148,151,3,
+      40,20,0,149,151,3,46,23,0,150,146,1,0,0,0,150,147,1,0,0,0,150,148,
+      1,0,0,0,150,149,1,0,0,0,151,25,1,0,0,0,152,153,5,10,0,0,153,154,5,
+      16,0,0,154,155,5,12,0,0,155,156,3,28,14,0,156,158,5,11,0,0,157,159,
+      3,38,19,0,158,157,1,0,0,0,158,159,1,0,0,0,159,27,1,0,0,0,160,164,8,
+      3,0,0,161,164,3,34,17,0,162,164,3,30,15,0,163,160,1,0,0,0,163,161,
+      1,0,0,0,163,162,1,0,0,0,164,167,1,0,0,0,165,163,1,0,0,0,165,166,1,
+      0,0,0,166,29,1,0,0,0,167,165,1,0,0,0,168,169,5,10,0,0,169,170,3,32,
+      16,0,170,171,5,11,0,0,171,31,1,0,0,0,172,173,7,2,0,0,173,33,1,0,0,
+      0,174,175,5,10,0,0,175,179,7,4,0,0,176,178,8,5,0,0,177,176,1,0,0,0,
+      178,181,1,0,0,0,179,177,1,0,0,0,179,180,1,0,0,0,180,182,1,0,0,0,181,
+      179,1,0,0,0,182,183,5,11,0,0,183,35,1,0,0,0,184,187,3,26,13,0,185,
+      187,3,2,1,0,186,184,1,0,0,0,186,185,1,0,0,0,187,37,1,0,0,0,188,190,
+      5,11,0,0,189,188,1,0,0,0,190,191,1,0,0,0,191,189,1,0,0,0,191,192,1,
+      0,0,0,192,39,1,0,0,0,193,196,3,42,21,0,194,196,3,44,22,0,195,193,1,
+      0,0,0,195,194,1,0,0,0,196,41,1,0,0,0,197,201,5,10,0,0,198,199,5,16,
+      0,0,199,202,5,12,0,0,200,202,3,12,6,0,201,198,1,0,0,0,201,200,1,0,
+      0,0,202,203,1,0,0,0,203,204,3,28,14,0,204,43,1,0,0,0,205,209,5,10,
+      0,0,206,208,8,6,0,0,207,206,1,0,0,0,208,211,1,0,0,0,209,207,1,0,0,
+      0,209,210,1,0,0,0,210,45,1,0,0,0,211,209,1,0,0,0,212,214,8,6,0,0,213,
+      212,1,0,0,0,214,215,1,0,0,0,215,213,1,0,0,0,215,216,1,0,0,0,216,47,
+      1,0,0,0,217,218,3,20,10,0,218,219,5,0,0,1,219,49,1,0,0,0,220,225,3,
+      26,13,0,221,225,3,54,27,0,222,225,3,40,20,0,223,225,8,7,0,0,224,220,
+      1,0,0,0,224,221,1,0,0,0,224,222,1,0,0,0,224,223,1,0,0,0,225,228,1,
+      0,0,0,226,224,1,0,0,0,226,227,1,0,0,0,227,229,1,0,0,0,228,226,1,0,
+      0,0,229,230,5,0,0,1,230,51,1,0,0,0,231,236,3,2,1,0,232,236,3,56,28,
+      0,233,236,3,40,20,0,234,236,8,7,0,0,235,231,1,0,0,0,235,232,1,0,0,
+      0,235,233,1,0,0,0,235,234,1,0,0,0,236,239,1,0,0,0,237,235,1,0,0,0,
+      237,238,1,0,0,0,238,240,1,0,0,0,239,237,1,0,0,0,240,241,5,0,0,1,241,
+      53,1,0,0,0,242,243,5,10,0,0,243,247,3,32,16,0,244,246,8,6,0,0,245,
+      244,1,0,0,0,246,249,1,0,0,0,247,245,1,0,0,0,247,248,1,0,0,0,248,55,
+      1,0,0,0,249,247,1,0,0,0,250,251,5,10,0,0,251,252,5,16,0,0,252,258,
+      5,12,0,0,253,257,8,3,0,0,254,257,3,34,17,0,255,257,3,30,15,0,256,253,
+      1,0,0,0,256,254,1,0,0,0,256,255,1,0,0,0,257,260,1,0,0,0,258,256,1,
+      0,0,0,258,259,1,0,0,0,259,264,1,0,0,0,260,258,1,0,0,0,261,263,5,11,
+      0,0,262,261,1,0,0,0,263,266,1,0,0,0,264,262,1,0,0,0,264,265,1,0,0,
+      0,265,57,1,0,0,0,266,264,1,0,0,0,35,63,68,77,81,84,93,106,113,118,
+      122,126,130,134,138,142,144,150,158,163,165,179,186,191,195,201,209,
+      215,224,226,235,237,247,256,258,264
   ];
 
   static final ATN _ATN =
@@ -1411,6 +1675,113 @@ class UnexpectedTextContext extends ParserRuleContext {
   T? accept<T>(ParseTreeVisitor<T> visitor) {
     if (visitor is QRCParserVisitor<T>) {
      return visitor.visitUnexpectedText(this);
+    } else {
+        return visitor.visitChildren(this);
+    }
+  }
+}
+
+class DocumentContext extends ParserRuleContext {
+  LinesContext? lines() => getRuleContext<LinesContext>(0);
+  TerminalNode? EOF() => getToken(QRCParser.TOKEN_EOF, 0);
+  DocumentContext([ParserRuleContext? parent, int? invokingState]) : super(parent, invokingState);
+  @override
+  int get ruleIndex => RULE_document;
+  @override
+  T? accept<T>(ParseTreeVisitor<T> visitor) {
+    if (visitor is QRCParserVisitor<T>) {
+     return visitor.visitDocument(this);
+    } else {
+        return visitor.visitChildren(this);
+    }
+  }
+}
+
+class MetadataDocumentContext extends ParserRuleContext {
+  TerminalNode? EOF() => getToken(QRCParser.TOKEN_EOF, 0);
+  List<IdLineContext> idLines() => getRuleContexts<IdLineContext>();
+  IdLineContext? idLine(int i) => getRuleContext<IdLineContext>(i);
+  List<SkippedClockContext> skippedClocks() => getRuleContexts<SkippedClockContext>();
+  SkippedClockContext? skippedClock(int i) => getRuleContext<SkippedClockContext>(i);
+  List<BrokenTagContext> brokenTags() => getRuleContexts<BrokenTagContext>();
+  BrokenTagContext? brokenTag(int i) => getRuleContext<BrokenTagContext>(i);
+  List<TerminalNode> TAG_OPENs() => getTokens(QRCParser.TOKEN_TAG_OPEN);
+  TerminalNode? TAG_OPEN(int i) => getToken(QRCParser.TOKEN_TAG_OPEN, i);
+  MetadataDocumentContext([ParserRuleContext? parent, int? invokingState]) : super(parent, invokingState);
+  @override
+  int get ruleIndex => RULE_metadataDocument;
+  @override
+  T? accept<T>(ParseTreeVisitor<T> visitor) {
+    if (visitor is QRCParserVisitor<T>) {
+     return visitor.visitMetadataDocument(this);
+    } else {
+        return visitor.visitChildren(this);
+    }
+  }
+}
+
+class LyricsDocumentContext extends ParserRuleContext {
+  TerminalNode? EOF() => getToken(QRCParser.TOKEN_EOF, 0);
+  List<TimedLineContext> timedLines() => getRuleContexts<TimedLineContext>();
+  TimedLineContext? timedLine(int i) => getRuleContext<TimedLineContext>(i);
+  List<SkippedIdContext> skippedIds() => getRuleContexts<SkippedIdContext>();
+  SkippedIdContext? skippedId(int i) => getRuleContext<SkippedIdContext>(i);
+  List<BrokenTagContext> brokenTags() => getRuleContexts<BrokenTagContext>();
+  BrokenTagContext? brokenTag(int i) => getRuleContext<BrokenTagContext>(i);
+  List<TerminalNode> TAG_OPENs() => getTokens(QRCParser.TOKEN_TAG_OPEN);
+  TerminalNode? TAG_OPEN(int i) => getToken(QRCParser.TOKEN_TAG_OPEN, i);
+  LyricsDocumentContext([ParserRuleContext? parent, int? invokingState]) : super(parent, invokingState);
+  @override
+  int get ruleIndex => RULE_lyricsDocument;
+  @override
+  T? accept<T>(ParseTreeVisitor<T> visitor) {
+    if (visitor is QRCParserVisitor<T>) {
+     return visitor.visitLyricsDocument(this);
+    } else {
+        return visitor.visitChildren(this);
+    }
+  }
+}
+
+class SkippedClockContext extends ParserRuleContext {
+  List<TerminalNode> TAG_OPENs() => getTokens(QRCParser.TOKEN_TAG_OPEN);
+  TerminalNode? TAG_OPEN(int i) => getToken(QRCParser.TOKEN_TAG_OPEN, i);
+  NumberContext? number() => getRuleContext<NumberContext>(0);
+  List<TerminalNode> NEWLINEs() => getTokens(QRCParser.TOKEN_NEWLINE);
+  TerminalNode? NEWLINE(int i) => getToken(QRCParser.TOKEN_NEWLINE, i);
+  SkippedClockContext([ParserRuleContext? parent, int? invokingState]) : super(parent, invokingState);
+  @override
+  int get ruleIndex => RULE_skippedClock;
+  @override
+  T? accept<T>(ParseTreeVisitor<T> visitor) {
+    if (visitor is QRCParserVisitor<T>) {
+     return visitor.visitSkippedClock(this);
+    } else {
+        return visitor.visitChildren(this);
+    }
+  }
+}
+
+class SkippedIdContext extends ParserRuleContext {
+  List<TerminalNode> TAG_OPENs() => getTokens(QRCParser.TOKEN_TAG_OPEN);
+  TerminalNode? TAG_OPEN(int i) => getToken(QRCParser.TOKEN_TAG_OPEN, i);
+  TerminalNode? ID_KEY() => getToken(QRCParser.TOKEN_ID_KEY, 0);
+  TerminalNode? COLON() => getToken(QRCParser.TOKEN_COLON, 0);
+  List<AnnotationContext> annotations() => getRuleContexts<AnnotationContext>();
+  AnnotationContext? annotation(int i) => getRuleContext<AnnotationContext>(i);
+  List<NumericAnnotationContext> numericAnnotations() => getRuleContexts<NumericAnnotationContext>();
+  NumericAnnotationContext? numericAnnotation(int i) => getRuleContext<NumericAnnotationContext>(i);
+  List<TerminalNode> TAG_CLOSEs() => getTokens(QRCParser.TOKEN_TAG_CLOSE);
+  TerminalNode? TAG_CLOSE(int i) => getToken(QRCParser.TOKEN_TAG_CLOSE, i);
+  List<TerminalNode> NEWLINEs() => getTokens(QRCParser.TOKEN_NEWLINE);
+  TerminalNode? NEWLINE(int i) => getToken(QRCParser.TOKEN_NEWLINE, i);
+  SkippedIdContext([ParserRuleContext? parent, int? invokingState]) : super(parent, invokingState);
+  @override
+  int get ruleIndex => RULE_skippedId;
+  @override
+  T? accept<T>(ParseTreeVisitor<T> visitor) {
+    if (visitor is QRCParserVisitor<T>) {
+     return visitor.visitSkippedId(this);
     } else {
         return visitor.visitChildren(this);
     }

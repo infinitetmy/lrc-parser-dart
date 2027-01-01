@@ -14,6 +14,7 @@ import 'generated/WalaokeParser.dart';
 part 'traversal.dart';
 part 'scanner.dart';
 part 'timeline.dart';
+part 'scope.dart';
 
 enum LyricsFormat { normal, enhanced, walaoke, qrc, krc }
 
@@ -157,16 +158,25 @@ class _Errors extends BaseErrorListener {
 
 /// Plain and enhanced LRC can coexist unless [LyricsFormat.normal] is forced.
 /// Line numbers start at one and columns at zero, as in ANTLR.
-LyricsParseResult parseLyrics(String source, {LyricsFormat? format}) {
+LyricsParseResult parseLyrics(String source,
+    {LyricsFormat? format,
+    LyricsParseScope scope = LyricsParseScope.all,
+    LyricsMetadataStrategy metadataStrategy =
+        LyricsMetadataStrategy.completeScan}) {
   final selected = format ?? LyricsFormat.enhanced;
-  // ANTLR advances its line counter only for LF.
-  final input =
-      InputStream.fromString(source.replaceAll(RegExp(r'\r(?!\n)'), '\n'));
+  final projection = scope == LyricsParseScope.all
+      ? null
+      : _selectSource(source, selected, scope, metadataStrategy);
+  // Normalize lone CR for ANTLR; projected input already uses LF.
+  final input = InputStream.fromString(
+      projection?.text ?? source.replaceAll(RegExp(r'\r(?!\n)'), '\n'));
   final errors = _Errors();
   CommonTokenStream tokens(Lexer lexer) {
     lexer.removeErrorListeners();
     lexer.addErrorListener(errors);
-    return CommonTokenStream(lexer);
+    final stream = CommonTokenStream(lexer);
+    projection?.restore(stream);
+    return stream;
   }
 
   LyricsParseResult parse(Parser parser, ParserRuleContext Function() root) {
@@ -193,22 +203,49 @@ LyricsParseResult parseLyrics(String source, {LyricsFormat? format}) {
         selected, parser, tree, List.unmodifiable(errors.diagnostics));
   }
 
+  ParserRuleContext Function() entry(ParserRuleContext Function() full,
+      ParserRuleContext Function() ids, ParserRuleContext Function() lyrics) {
+    switch (scope) {
+      case LyricsParseScope.all:
+        return full;
+      case LyricsParseScope.metadataOnly:
+        return ids;
+      case LyricsParseScope.lyricsOnly:
+        return lyrics;
+    }
+  }
+
   switch (selected) {
     case LyricsFormat.normal:
       final parser = LRCNormalParser(tokens(LRCNormalLexer(input)));
-      return parse(parser, parser.lrcFile);
+      return parse(
+          parser,
+          entry(
+              parser.lrcFile, parser.metadataDocument, parser.lyricsDocument));
     case LyricsFormat.enhanced:
       final parser = LRCEnhancedParser(tokens(LRCEnhancedLexer(input)));
-      return parse(parser, parser.lrcFile);
+      return parse(
+          parser,
+          entry(
+              parser.lrcFile, parser.metadataDocument, parser.lyricsDocument));
     case LyricsFormat.walaoke:
       final parser = WalaokeParser(tokens(WalaokeLexer(input)));
-      return parse(parser, parser.walaokeFile);
+      return parse(
+          parser,
+          entry(parser.walaokeFile, parser.metadataDocument,
+              parser.lyricsDocument));
     case LyricsFormat.qrc:
       final parser = QRCParser(tokens(QRCLexer(input)));
-      return parse(parser, parser.qrcFile);
+      return parse(
+          parser,
+          entry(
+              parser.qrcFile, parser.metadataDocument, parser.lyricsDocument));
     case LyricsFormat.krc:
       final parser = KRCParser(tokens(KRCLexer(input)));
-      return parse(parser, parser.krcFile);
+      return parse(
+          parser,
+          entry(
+              parser.krcFile, parser.metadataDocument, parser.lyricsDocument));
   }
 }
 

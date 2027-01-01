@@ -209,3 +209,23 @@ line clocks replay word timings relative to the first line clock. No global
 offset is automatically applied. To index other supported formats or
 recovered input, use `LyricsTimeline.fromLines(parseLyrics(source, format: format).lines)`.
 Run `dart run benchmark/traversal.dart /path/to/input.lrc` to measure your file.
+
+## Parse only the records you need
+
+```dart
+// Includes tags anywhere, even after the last timed line.
+final allTags = parseLyrics(source, scope: LyricsParseScope.metadataOnly);
+// Stops at the first lyric header; deliberately excludes later tags.
+final header = parseLyrics(source, scope: LyricsParseScope.metadataOnly,
+    metadataStrategy: LyricsMetadataStrategy.headerOnly);
+final body = parseLyrics(source, format: LyricsFormat.normal,
+    scope: LyricsParseScope.lyricsOnly);
+```
+
+The full parser is still the default. In a scoped result the other category is
+empty: for instance, `allTags.lines` and `body.metadata` are empty. Only the
+selected records go into ANTLR. Diagnostics refer to original source lines
+and columns, not a renumbered extract. Use the full parse for input validation,
+especially when unrelated records have been accidentally merged. For decoded
+QRC, scoped reads accept either the usual single-track XML wrapper or plain
+text. Normal LRC preserves angle-bracket text; enhanced LRC exposes word times.

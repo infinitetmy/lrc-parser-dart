@@ -116,4 +116,24 @@ class LRCNormalParserBaseVisitor<T> extends ParseTreeVisitor<T> implements LRCNo
   /// [visitChildren] on [ctx].
   @override
   T? visitUnexpectedText(UnexpectedTextContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitDocument(DocumentContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitMetadataDocument(MetadataDocumentContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitLyricsDocument(LyricsDocumentContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitSkippedClock(SkippedClockContext ctx) => visitChildren(ctx);
+  /// The default implementation returns the result of calling
+  /// [visitChildren] on [ctx].
+  @override
+  T? visitSkippedId(SkippedIdContext ctx) => visitChildren(ctx);
 }

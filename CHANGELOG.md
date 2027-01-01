@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.4
+
+* Added lazy normal/enhanced `LyricsScanner`, a reusable `LyricsTimeline`
+  and per-player `LyricsCursor` with line and word lookups.
+* Added optional `LyricsParseScope` and header-only metadata reads. The
+  default full ANTLR parse and diagnostics are unchanged.
+
 ## 0.0.3
 
 *   Added `detectLyricsFormat` and `parseLyrics` for normal LRC, enhanced LRC, Walaoke, decoded QRC and decoded KRC.

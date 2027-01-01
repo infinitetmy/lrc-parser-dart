@@ -149,4 +149,29 @@ abstract class WalaokeParserVisitor<T> extends ParseTreeVisitor<T> {
   /// [ctx] the parse tree.
   /// Return the visitor result.
   T? visitUnexpectedText(UnexpectedTextContext ctx);
+
+  /// Visit a parse tree produced by [WalaokeParser.document].
+  /// [ctx] the parse tree.
+  /// Return the visitor result.
+  T? visitDocument(DocumentContext ctx);
+
+  /// Visit a parse tree produced by [WalaokeParser.metadataDocument].
+  /// [ctx] the parse tree.
+  /// Return the visitor result.
+  T? visitMetadataDocument(MetadataDocumentContext ctx);
+
+  /// Visit a parse tree produced by [WalaokeParser.lyricsDocument].
+  /// [ctx] the parse tree.
+  /// Return the visitor result.
+  T? visitLyricsDocument(LyricsDocumentContext ctx);
+
+  /// Visit a parse tree produced by [WalaokeParser.skippedClock].
+  /// [ctx] the parse tree.
+  /// Return the visitor result.
+  T? visitSkippedClock(SkippedClockContext ctx);
+
+  /// Visit a parse tree produced by [WalaokeParser.skippedId].
+  /// [ctx] the parse tree.
+  /// Return the visitor result.
+  T? visitSkippedId(SkippedIdContext ctx);
 }

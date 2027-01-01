@@ -1,6 +1,6 @@
 name: lrc_parser
 description: Parse and validate normal LRC, enhanced LRC, Walaoke, decoded QRC and KRC lyrics in Dart. Edit and export LRC with word-level timing.
-version: 0.0.3
+version: 0.0.4
 repository: https://github.com/infinitetmy/lrc-parser-dart
 environment:
   sdk: '>=2.12.0 <4.0.0'

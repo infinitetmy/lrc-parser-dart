@@ -39,6 +39,20 @@ void main(List<String> args) {
   }
 
   bench('ANTLR full traversal', () => parseLyrics(src).lines.length);
+  bench(
+      'metadata complete',
+      () => parseLyrics(src, scope: LyricsParseScope.metadataOnly)
+          .metadata
+          .length);
+  bench(
+      'metadata header',
+      () => parseLyrics(src,
+              scope: LyricsParseScope.metadataOnly,
+              metadataStrategy: LyricsMetadataStrategy.headerOnly)
+          .metadata
+          .length);
+  bench('lyrics only',
+      () => parseLyrics(src, scope: LyricsParseScope.lyricsOnly).lines.length);
   bench('scanner full traversal', () => LyricsScanner(src).lines.length);
   bench('scanner first', () => LyricsScanner(src).lines.take(1).length);
   bench('index construction', () => LyricsTimeline.fromSource(src).length);
