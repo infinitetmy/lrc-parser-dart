@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.7
+
+- Support Unicode and custom metadata keys in decoded lyric grammars and expose typed standard metadata views while retaining ordered raw tags.
+- Add opt-in offset-aware timeline lookup and simultaneous active cue traversal, with Walaoke singer inheritance preserving explicit markers.
+- Add opt-in WebVTT inline and ASS karaoke timing spans without altering native markup or existing conversion behavior.
+
 ## 0.0.6
 
 - Add opt-in `repairLyrics` with safe structural repairs, explicit best-effort clock rollover and ANTLR revalidation.

@@ -697,3 +697,87 @@ The shared test explicitly skips with a submodule-initialization message if
 the fixture is absent. Run it from the repository checkout with the grammar
 submodule initialized; generated package sources alone do not contain the
 fixture catalogue.
+
+
+## Format compatibility utilities (0.0.7)
+
+### Typed and custom metadata
+
+All five decoded LRC-family formats accept custom metadata keys, including
+Unicode names and the standard `[#:]` comment tag. Keys may not be empty;
+numeric-only keys, leading dots, whitespace/control characters and
+reserved delimiters (`[]:<>(),"`) are not accepted, so metadata remains
+distinguishable from time tags. Unknown keys and their original values are
+retained in source order.
+
+```dart
+final metadata = parseLyrics(source).metadataView;
+final String? title = metadata.title;
+final Duration? length = metadata.length;
+final Duration? offset = metadata.offset;
+final custom = metadata.rawValue('番組');
+final duplicates = metadata.values('番組');
+```
+
+The same view is exposed on `LyricsDocument` and
+`LyricsDocumentEditor`. Standard string getters are title, artist, album,
+author, lyricist, creator, tool (re preferred over tool), version and
+comment. Standard getters use case-insensitive keys and the last matching
+value; invalid or absent length/offset values return null. Custom
+`rawValue` and `values` use exact keys; individual metadata records remain
+available through the original API.
+
+### Offset-aware playback and simultaneous cues
+
+```dart
+final timeline = LyricsTimeline.fromSource(source,
+    format: LyricsFormat.enhanced, applyMetadataOffset: true);
+final occurrences = timeline.activeOccurrencesAt(position);
+final cursor = timeline.cursor();
+cursor.update(position);
+final simultaneous = cursor.activeOccurrences;
+```
+
+Applying the LRC metadata offset is opt-in. A positive offset displays cues
+sooner; a negative offset displays them later. An explicit
+`offset: Duration(...)` overrides metadata, including zero.
+`LyricsTimeline.fromLines(..., offset: ...)` supports a caller-provided
+offset; raw cue and word clocks are unchanged. The active-occurrence
+API returns all equal-start LRC cues or overlapping duration-aware subtitle
+cues; `activeLinesAt` returns their source lines. Single-cue lookup keeps
+the existing selection rule.
+
+For Walaoke, `LyricsTimeline.fromSource(..., format: LyricsFormat.walaoke)`
+inherits the last singer prefix in source order (initial M:); explicit
+`line.singer` remains null for unmarked lines. Use
+`occurrence.effectiveSinger` or `cursor.effectiveSinger` for display.
+Disable inheritance with `inheritWalaokeSinger: false`. When constructing
+a timeline from lines, opt in with `inheritWalaokeSinger: true`.
+
+### Native subtitle inline timing
+
+WebVTT and ASS/SSA preserve their native markup in the normal model.
+The opt-in timing view exposes karaoke/inline spans without rewriting
+the source cue:
+
+```dart
+final timings = cue.readSubtitleTiming(LyricsFormat.webvtt);
+for (final span in timings.spans) {
+  print('${span.start}: ${span.payload}');
+}
+```
+
+WebVTT inline clocks are absolute and must increase strictly inside the cue.
+ASS `\k`, `\K`, `\kf`, and `\ko` supply centisecond syllable durations.
+Each span exposes absolute start/duration, native raw string, payload,
+marker and UTF-16 offsets into the cue payload. Concatenate the span
+`raw` fields to reproduce that payload, including controls and styling.
+`span.segment` exposes a typed segment. The timing view is not an HTML or
+ASS renderer; markup may remain in the payload. Invalid or ambiguous
+timing is reported through `issues`; `\kt` absolute karaoke offset is
+not interpreted. No missing timing is guessed. Cache the result per cue
+for repeated rendering.
+
+References: [LRC format](https://en.wikipedia.org/wiki/LRC_(file_format)),
+[WebVTT specification](https://www.w3.org/TR/webvtt1/),
+[Aegisub ASS karaoke tags](https://aegisub.org/docs/latest/ass_tags/#karaoke-effect).
