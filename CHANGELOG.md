@@ -2,6 +2,8 @@
 
 ## 0.0.4
 
+* Added validated conversion among all five decoded lyric formats, explicit
+  loss policies, timing resolvers and typed conversion issues.
 * Added opt-in ANTLR-only record-local traversal with full-document fallback
   for recovery and lazy full tree access.
 * Added lazy normal/enhanced `LyricsScanner`, a reusable `LyricsTimeline`

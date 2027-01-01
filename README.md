@@ -265,3 +265,46 @@ Benchmark this public path on your own LRC with
 `dart run benchmark/record_parse.dart /path/to/file.lrc normal 3` (or
 `enhanced`). The benchmark checks model and diagnostic equivalence and
 reports timings only; it does not emit lyric content.
+
+## Convert between supported lyrics formats
+
+```dart
+final result = convertLyrics(source,
+    from: LyricsFormat.enhanced,
+    to: LyricsFormat.krc,
+    lineDuration: (line, occurrence) => knownLineDuration(line, occurrence),
+    wordDuration: (line, occurrence, segment) => knownWordDuration(segment),
+    krcWordFlag: 0);
+if (result.isSuccess) {
+  final converted = result.output!;
+} else {
+  for (final issue in result.issues) {
+    print(issue.code);
+  }
+}
+```
+
+Conversion operates on decoded text: normal LRC, enhanced LRC, Walaoke,
+QRC and KRC. It does not encrypt/decrypt QRC or KRC containers. All 25
+source/target combinations are available where the input and output
+formats can actually represent the data. Malformed inputs and invalid
+timings are rejected. Metadata and raw clock values (including an
+explicit global offset tag) are not silently applied or rewritten.
+
+Strict `LyricsLossPolicy.reject` is the default. For intentional loss,
+choose `LyricsLossPolicy.allow` and check the typed warnings in
+`result.issues`. A result can have warnings and valid output, but a fatal
+error always leaves `result.output` null. The converter reports lost
+line/word durations, lost speaker or flag fields, timing precision
+truncation and unsupported word layouts or overlapping intervals.
+It verifies the written output using the target ANTLR parser and
+compares the resulting text and timing model.
+
+No unknown end or word times are automatically fabricated. QRC/KRC
+require explicit durations: pass the optional callbacks above when the
+source has no durations. KRC word flags absent in the source require
+an explicit `krcWordFlag` value. A caller who does not have the required
+timing data receives a typed error, even with lossy conversion enabled.
+
+Same-format conversion validates the source and returns the original
+decoded text without normalizing it.
