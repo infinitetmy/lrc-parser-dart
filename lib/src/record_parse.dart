@@ -3,9 +3,10 @@ part of 'lyrics.dart';
 /// Selects the ANTLR execution strategy, independently of the parse scope.
 enum LyricsParseStrategy { document, recordLocal }
 
-// A successful local parse has consumed every token on each selected record
-// and has no grammar or value diagnostics. Recovery is deliberately left to
-// the full document parser, where all rules retain their original context.
+// The LRC grammars have no lexer modes or entries spanning physical lines.
+// Bound each row with its own EOF to limit prediction, while reusing the
+// lexer and parser. Explicit grammar recovery nodes are also row-local.
+// Unexpected ANTLR syntax recovery still uses the original document path.
 LyricsParseResult? _parseRecords(
   String source,
   LyricsFormat format,
@@ -16,95 +17,90 @@ LyricsParseResult? _parseRecords(
   if (format != LyricsFormat.normal && format != LyricsFormat.enhanced) {
     return null;
   }
-  // Metadata projection is already short and may stop at the first clock.
-  // Keep its exact existing entry-rule/recovery behavior.
   if (scope == LyricsParseScope.metadataOnly) return null;
 
-  final text = projection?.text ?? source;
+  // Match the full parser's lone-CR normalization and projected coordinates.
+  final text = projection?.text ?? source.replaceAll(RegExp(r'\r(?!\n)'), '\n');
+  final input = InputStream.fromString(text);
+  final normal = format == LyricsFormat.normal;
+  final Lexer lexer = normal ? LRCNormalLexer(input) : LRCEnhancedLexer(input);
+  final newline =
+      normal ? LRCNormalLexer.TOKEN_NEWLINE : LRCEnhancedLexer.TOKEN_NEWLINE;
+  final errors = _Errors();
+  lexer.removeErrorListeners();
+  lexer.addErrorListener(errors);
+
+  final empty = CommonTokenStream(token_source.ListTokenSource(<Token>[]));
+  final Parser parser;
+  final ParserRuleContext Function() entry;
+  if (normal) {
+    final p = LRCNormalParser(empty);
+    parser = p;
+    entry = scope == LyricsParseScope.lyricsOnly ? p.lyricsDocument : p.line;
+  } else {
+    final p = LRCEnhancedParser(empty);
+    parser = p;
+    entry = scope == LyricsParseScope.lyricsOnly ? p.lyricsDocument : p.line;
+  }
+  parser.removeErrorListeners();
+  parser.addErrorListener(errors);
+  parser.interpreter!.predictionMode = PredictionMode.SLL;
+  parser.errorHandler = BailErrorStrategy();
+
   final entries = <LyricsEntry>[];
-  var row = 1;
-  var pos = 0;
-  while (pos < text.length) {
-    final nl = text.indexOf(_newline, pos);
-    final end = nl < 0 ? text.length : nl;
-    if (pos < end) {
-      final input = InputStream.fromString(text.substring(pos, end));
-      final errors = _Errors();
-      final Lexer lexer = format == LyricsFormat.normal
-          ? LRCNormalLexer(input)
-          : LRCEnhancedLexer(input);
-      lexer.removeErrorListeners();
-      lexer.addErrorListener(errors);
-      final stream = CommonTokenStream(lexer);
-      stream.fill();
+  final diagnostics = <Diagnostic>[];
+  var record = <Token>[];
+  try {
+    while (true) {
+      final token = lexer.nextToken();
       if (errors.diagnostics.isNotEmpty) return null;
-
-      final origin =
-          projection == null ? _Origin(row, 0) : projection.origins[row - 1];
-      for (final token in stream.getTokens()!) {
-        if (token is WritableToken) {
-          token.line = origin.line;
-          token.charPositionInLine += origin.col;
-        }
-      }
-
-      // For blank/BOM-only records there are no visible tokens to parse.
-      if (stream.LA(1) != Token.EOF) {
-        final Parser parser;
-        final ParserRuleContext Function() entry;
-        if (format == LyricsFormat.normal) {
-          final p = LRCNormalParser(stream);
-          parser = p;
-          entry =
-              scope == LyricsParseScope.lyricsOnly ? p.lyricsDocument : p.line;
-        } else {
-          final p = LRCEnhancedParser(stream);
-          parser = p;
-          entry =
-              scope == LyricsParseScope.lyricsOnly ? p.lyricsDocument : p.line;
-        }
-
-        parser.removeErrorListeners();
-        parser.addErrorListener(errors);
-        parser.interpreter!.predictionMode = PredictionMode.SLL;
-        parser.errorHandler = BailErrorStrategy();
-        final ParserRuleContext tree;
-        try {
-          tree = entry();
-        } on ParseCancellationException {
-          return null;
-        }
-        // The single-record line rule does not include EOF itself.
-        if (stream.LA(1) != Token.EOF ||
-            parser.numberOfSyntaxErrors != 0 ||
-            errors.diagnostics.isNotEmpty) {
-          return null;
-        }
-        for (final node in _walk(tree)) {
-          final name = parser.ruleNames[node.ruleIndex];
-          if (_messages.containsKey(name) || _valueIssue(name, node) != null) {
-            return null;
+      final eof = token.type == Token.EOF;
+      if (!eof && token.type != newline) {
+        if (projection != null && token is WritableToken) {
+          final index = (token.line ?? 1) - 1;
+          if (index >= 0 && index < projection.origins.length) {
+            final origin = projection.origins[index];
+            token.line = origin.line;
+            token.charPositionInLine += origin.col;
           }
         }
-        // Use the same ANTLR model extraction as the default full parser.
-        // Retain only the immutable output model, not each record's tree.
-        entries.addAll(
-          LyricsParseResult._(format, parser, tree, const []).entries,
-        );
+        record.add(token);
+        continue;
       }
+
+      if (record.isNotEmpty) {
+        final stream = CommonTokenStream(token_source.ListTokenSource(record));
+        parser.setTokenStream(stream);
+        if (stream.LA(1) != Token.EOF) {
+          final tree = entry();
+          if (stream.LA(1) != Token.EOF ||
+              parser.numberOfSyntaxErrors != 0 ||
+              errors.diagnostics.isNotEmpty) {
+            return null;
+          }
+          for (final node in _walk(tree)) {
+            final name = parser.ruleNames[node.ruleIndex];
+            final issue = _messages.containsKey(name)
+                ? Diagnostic._at(name, node.start!)
+                : _valueIssue(name, node);
+            if (issue != null) diagnostics.add(issue);
+          }
+          // Materialize only the immutable models before resetting the parser.
+          entries.addAll(
+            LyricsParseResult._(format, parser, tree, const []).entries,
+          );
+        }
+        record = <Token>[];
+      }
+      if (eof) break;
     }
-    if (end == text.length) break;
-    pos = end + 1;
-    if (text.codeUnitAt(end) == 13 &&
-        pos < text.length &&
-        text.codeUnitAt(pos) == 10) {
-      pos++;
-    }
-    row++;
+  } on ParseCancellationException {
+    return null;
   }
   return LyricsParseResult._records(
     format,
     List.unmodifiable(entries),
+    List.unmodifiable(diagnostics),
     loadDocument,
   );
 }

@@ -29,8 +29,7 @@ LyricsParseResult equivalent(
   // Compare serialized models without leaking raw source in assertion output.
   expect(modelSignature(fast) == modelSignature(full), isTrue);
   if (scope == LyricsParseScope.metadataOnly ||
-      format != LyricsFormat.normal && format != LyricsFormat.enhanced ||
-      full.diagnostics.isNotEmpty) {
+      format != LyricsFormat.normal && format != LyricsFormat.enhanced) {
     expect(fast.strategy, LyricsParseStrategy.document);
   }
   return fast;
@@ -106,7 +105,11 @@ void main() {
       ];
       for (final s in samples) {
         for (final scope in LyricsParseScope.values) {
-          equivalent(s, format, scope);
+          final result = equivalent(s, format, scope);
+          if (scope != LyricsParseScope.metadataOnly) {
+            expect(result.strategy, LyricsParseStrategy.recordLocal,
+                reason: jsonEncode(s));
+          }
         }
       }
     });
@@ -129,6 +132,30 @@ void main() {
       expect(modelSignature(fast), modelSignature(full));
     });
   }
+  test('isolated damaged rows do not poison following records', () {
+    final source = [
+      '\uFEFF[ti:Demo]',
+      '[00:01.00]start',
+      '[00:02.00]a<00:02.30b<00:03.00>c',
+      '[00:03.00]joined[00:04.00]end',
+      '[offset:bad]',
+      '[00:65.00]invalid seconds',
+      '[00:05.00]suffix🎧',
+      '[ar:late]',
+    ].join('\r\n');
+    for (final format in [LyricsFormat.normal, LyricsFormat.enhanced]) {
+      for (final scope in [LyricsParseScope.all, LyricsParseScope.lyricsOnly]) {
+        final result = equivalent(source, format, scope);
+        expect(result.strategy, LyricsParseStrategy.recordLocal);
+        expect(result.diagnostics, isNotEmpty);
+        expect(result.lines.last.text, 'suffix🎧');
+        expect(result.lines.last.line, 7);
+        final full = parseLyrics(source, format: format, scope: scope);
+        expect(result.contexts('timedLine').map((node) => node.text),
+            full.contexts('timedLine').map((node) => node.text));
+      }
+    }
+  });
   test('unsupported/multiline envelope formats retain document strategy', () {
     equivalent('[ti:x]\n[0:00.00]F: hi', LyricsFormat.walaoke);
     equivalent('[ti:x]\n[100,200]<0,200,0>x', LyricsFormat.krc);

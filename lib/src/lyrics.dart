@@ -16,6 +16,7 @@ import 'generated/VttLexer.dart' as vtt_lexer;
 import 'generated/VttParser.dart' as vtt_parser;
 import 'generated/AssLexer.dart' as ass_lexer;
 import 'generated/AssParser.dart' as ass_parser;
+import 'model/list_token_source.dart' as token_source;
 
 part 'traversal.dart';
 part 'scanner.dart';
@@ -129,7 +130,8 @@ class LyricsParseResult {
   final LyricsFormat format;
 
   /// Strategy actually used to extract entries. Record-local requests can
-  /// fall back to document parsing if recovery is needed or not supported.
+  /// fall back to document parsing if local parsing is not supported or
+  /// ANTLR cannot consume a record without syntax recovery.
   final LyricsParseStrategy strategy;
   final List<Diagnostic> diagnostics;
   final Parser? _documentParser;
@@ -154,9 +156,8 @@ class LyricsParseResult {
         _loadDocument = null;
 
   LyricsParseResult._records(
-      this.format, this._recordEntries, this._loadDocument)
+      this.format, this._recordEntries, this.diagnostics, this._loadDocument)
       : strategy = LyricsParseStrategy.recordLocal,
-        diagnostics = const [],
         _documentParser = null,
         _documentTree = null;
 
@@ -206,7 +207,8 @@ class _Errors extends BaseErrorListener {
 /// Plain and enhanced LRC can coexist unless [LyricsFormat.normal] is forced.
 /// Line numbers start at one and columns at zero, as in ANTLR.
 /// The opt-in record-local strategy accelerates normal/enhanced model reads;
-/// recovery and requests for the complete parse tree use the document parser.
+/// grammar recovery and field diagnostics stay record-local; ambiguous syntax
+/// recovery and requests for the complete tree use the document parser.
 LyricsParseResult parseLyrics(String source,
     {LyricsFormat? format,
     LyricsParseScope scope = LyricsParseScope.all,
